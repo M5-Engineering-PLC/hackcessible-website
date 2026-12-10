@@ -2,9 +2,9 @@
 var root=document.documentElement,path=location.pathname.split("/").pop()||"index";if(path.indexOf(".html")<0)path+=".html";if(path==="groups.html")path="cohorts.html";
 var mark='<span class="brand-mark" aria-hidden="true"><img src="logo.svg" alt="" width="175" height="180"></span>';
 var logo=mark+'<svg class="brand-word" viewBox="0 0 266 54" role="img" aria-label="Hackcessible"><text x="0" y="39" font-family="Jakarta,Arial" font-size="35" font-weight="800" letter-spacing="-2">Hackcessible</text></svg>';
-var nav=[["index.html","Home"],["cohorts.html","Cohorts"],["people.html","People"],["contact.html","Contact"]],links=nav.map(function(n){return '<a class="nav-link" href="'+n[0]+'"'+(n[0]===path?' aria-current="page"':'')+'>'+n[1]+'</a>'}).join("");
+var nav=[["index.html","Home"],["cohorts.html","Cohorts"],["people.html","People"],["contact.html","Contact"],["apply.html","Apply"]],links=nav.map(function(n){return '<a class="nav-link" href="'+n[0]+'"'+(n[0]===path?' aria-current="page"':'')+'>'+n[1]+'</a>'}).join("");
 var mount=document.getElementById("site-nav");if(mount)mount.innerHTML='<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="index.html">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions"><button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div><div class="nav-spacer"></div>';
-var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="cohorts.html">Cohorts</a><a href="people.html">People</a><a href="contact.html">Contact</a></div><div><strong>Contact</strong><a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
+var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="cohorts.html">Cohorts</a><a href="people.html">People</a><a href="contact.html">Contact</a><a href="apply.html">Apply for 2027</a></div><div><strong>Contact</strong><a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
 /* Theme follows the device. There is no in-page toggle: the OS setting is the
    single source of truth, and a change to it re-paints the page live. */
 var darkQ=matchMedia("(prefers-color-scheme: dark)");
@@ -236,7 +236,7 @@ initHeroCarousel();
 
 
 /* Route transition veil overlay with header overdrop */
-var titles={"index.html":"Hackcessible","cohorts.html":"Cohort 2026","groups.html":"Cohort 2026","people.html":"People","contact.html":"Two ways in."};
+var titles={"index.html":"Hackcessible","cohorts.html":"Cohort 2026","groups.html":"Cohort 2026","people.html":"People","contact.html":"Two ways in.","apply.html":"Cohort 2027"};
 var veil=document.createElement("div");veil.className="route-veil";veil.innerHTML='<span class="route-title"></span>';document.body.appendChild(veil);var veilTitle=veil.firstChild;
 /* Screen readers get no page-load cue from a fetch-and-swap, so announce each route change. */
 var routeNote=document.createElement("p");routeNote.className="sr-only";routeNote.setAttribute("aria-live","polite");routeNote.setAttribute("aria-atomic","true");document.body.appendChild(routeNote);
