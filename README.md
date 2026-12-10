@@ -1,6 +1,6 @@
 # Hackcessible — Cohort 2026 website
 
-A multi-page public showcase for **Hackcessible**, a clinical-engineering programme hosted by the **Centre for Innovation in Medical Education (CIME)** at **Aga Khan University (AKU)**, Nairobi. Built from the Hackcessible design system (warm brutalist-editorial: cream paper, deep forest green, electric lime, ultra-heavy Plus Jakarta Sans).
+A multi-page public showcase for **Hackcessible**, a clinical-engineering programme hosted by the **Centre for Innovation in Medical Education (CIME)** at **Aga Khan University (AKU)**, Nairobi. Built from the Hackcessible design system: cool paper, ink, brand blue with coral and yellow accents, and ultra-heavy Plus Jakarta Sans. See [`design-system/hackcessible-website/MASTER.md`](design-system/hackcessible-website/MASTER.md) for tokens and the accessibility and performance contract.
 
 ## Pages
 | File | Purpose |
@@ -14,7 +14,8 @@ A multi-page public showcase for **Hackcessible**, a clinical-engineering progra
 ## Shared chrome
 - `styles.css` — design tokens (light **and** dark themes), the liquid-glass pill nav, and every component style.
 - `site.js` — injects the nav + footer on every page and wires the toggles.
-- `fonts/` — self-hosted Plus Jakarta Sans (variable, upright + italic). Fraunces loads from Google Fonts.
+- `fonts/` — self-hosted Plus Jakarta Sans variable, served as a Latin-subset WOFF2 with the TTF as fallback. No third-party font requests.
+- Cache busting: CSS/JS links carry `?v=YYYYMMDD`. Bump it in every HTML page whenever you change those files.
 
 ## Repository workflow
 The codebase stays compact, while design notes and implementation summaries live in `Design/`.
@@ -27,7 +28,7 @@ The codebase stays compact, while design notes and implementation summaries live
 ## The "liquid glass" nav
 A floating, Apple-style pill fixed to the top of every page:
 - **Translucent glass** — `backdrop-filter: blur + saturate`, a top specular sheen, and a hairline highlight.
-- **Changes once you toggle** — a sun/moon button flips the whole site between light and dark; the glass and accents morph with it. Preference is saved to `localStorage`.
+- **Follows the device theme** — light or dark comes from `prefers-color-scheme` and updates live; there is no in-page toggle.
 - **Changes on scroll** — past the top, the pill tightens, gains opacity and lifts.
 - **Mobile** — collapses to a menu button; the links drop down as a second glass pill.
 
