@@ -2,9 +2,9 @@
 var root=document.documentElement,path=location.pathname.split("/").pop()||"index";if(path.indexOf(".html")<0)path+=".html";if(path==="groups.html")path="cohorts.html";
 var mark='<span class="brand-mark" aria-hidden="true"><img src="logo.svg" alt="" width="175" height="180"></span>';
 var logo=mark+'<svg class="brand-word" viewBox="0 0 266 54" role="img" aria-label="Hackcessible"><text x="0" y="39" font-family="Jakarta,Arial" font-size="35" font-weight="800" letter-spacing="-2">Hackcessible</text></svg>';
-var nav=[["index.html","Home"],["cohorts.html","Cohorts"],["people.html","People"],["contact.html","Contact"]],links=nav.map(function(n){return '<a class="nav-link" href="'+n[0]+'"'+(n[0]===path?' aria-current="page"':'')+'>'+n[1]+'</a>'}).join("");
+var nav=[["index.html","Home"],["cohorts.html","Cohorts"],["people.html","People"],["contact.html","Contact"],["apply.html","Apply"]],links=nav.map(function(n){return '<a class="nav-link" href="'+n[0]+'"'+(n[0]===path?' aria-current="page"':'')+'>'+n[1]+'</a>'}).join("");
 var mount=document.getElementById("site-nav");if(mount)mount.innerHTML='<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="index.html">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions"><button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div><div class="nav-spacer"></div>';
-var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="cohorts.html">Cohorts</a><a href="people.html">People</a><a href="contact.html">Contact</a></div><div><strong>Contact</strong><a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
+var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="cohorts.html">Cohorts</a><a href="people.html">People</a><a href="contact.html">Contact</a><a href="apply.html">Apply for 2027</a></div><div><strong>Contact</strong><a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
 /* Theme follows the device. There is no in-page toggle: the OS setting is the
    single source of truth, and a change to it re-paints the page live. */
 var darkQ=matchMedia("(prefers-color-scheme: dark)");
@@ -12,7 +12,7 @@ function syncTheme(){if(darkQ.matches)root.dataset.theme="dark";else delete root
 syncTheme();
 if(darkQ.addEventListener)darkQ.addEventListener("change",syncTheme);else if(darkQ.addListener)darkQ.addListener(syncTheme);
 var menu=document.querySelector(".menu-toggle"),menuLinks=document.getElementById("navLinks");if(menu){menu.onclick=function(){var open=menuLinks.classList.toggle("open");menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close menu":"Open menu")};menuLinks.onclick=function(e){if(e.target.closest("a")){menuLinks.classList.remove("open");menu.setAttribute("aria-expanded","false")}}}
-var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,intro=document.getElementById("intro");if(intro){var seen=false;try{seen=sessionStorage.getItem("hk-intro")}catch(e){}if(reduce||seen)intro.remove();else{try{sessionStorage.setItem("hk-intro","1")}catch(e){}setTimeout(function(){intro.classList.add("done");setTimeout(function(){intro.remove()},650)},3000)}}
+var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,intro=document.getElementById("intro");if(intro){var seen=false;try{seen=sessionStorage.getItem("hk-intro")}catch(e){}if(reduce||seen)intro.remove();else{try{sessionStorage.setItem("hk-intro","1")}catch(e){}setTimeout(function(){intro.classList.add("done");setTimeout(function(){intro.remove()},650)},1200)}}
 var observer=new IntersectionObserver(function(entries){entries.forEach(function(e,i){if(e.isIntersecting){setTimeout(function(){e.target.classList.add("in")},Math.min(i*70,280));observer.unobserve(e.target)}})},{threshold:.12});document.querySelectorAll(".reveal").forEach(function(el){observer.observe(el)});
 /* Navbar: liquid-glass shrinks on scroll */
 var navShell=document.querySelector(".nav-shell");if(navShell){var onScrollNav=function(){navShell.classList.toggle("scrolled",(window.scrollY||0)>36)};onScrollNav();addEventListener("scroll",onScrollNav,{passive:true})}
@@ -118,7 +118,9 @@ track.innerHTML='<div class="people-set">'+cards(false)+'</div><div class="peopl
 var stack=document.getElementById("peopleStack");
 if(stack&&!stack.children.length){
 stack.innerHTML=people.map(function(p,i){
-return '<li class="stack-item" style="--i:'+i+'"><article class="stack-card"><img src="'+encodeURI(p.i)+'" alt="" width="480" height="560" loading="lazy" decoding="async"><div><h2>'+p.n+'</h2><p>'+p.r+'</p></div></article></li>'
+/* The first card is the mobile LCP element: load it eagerly and early. */
+var load=i===0?'fetchpriority="high"':'loading="lazy" decoding="async"';
+return '<li class="stack-item" style="--i:'+i+'"><article class="stack-card"><img src="'+encodeURI(p.i)+'" alt="" width="480" height="560" '+load+'><div><h2>'+p.n+'</h2><p>'+p.r+'</p></div></article></li>'
 }).join("");
 }
 if(!pop)return;
@@ -201,7 +203,7 @@ var shots=[
 ];
 var track=document.createElement("div");
 track.className="hero-track";
-track.setAttribute("aria-label","Cohort 2026 photographs");
+track.setAttribute("role","region");track.setAttribute("aria-label","Cohort 2026 photographs");track.tabIndex=0;
 pic.parentNode.insertBefore(track,pic);
 var first=document.createElement("div");first.className="hero-slide";first.appendChild(pic);track.appendChild(first);
 shots.forEach(function(sh){
@@ -234,8 +236,10 @@ initHeroCarousel();
 
 
 /* Route transition veil overlay with header overdrop */
-var titles={"index.html":"Hackcessible","cohorts.html":"Cohort 2026","groups.html":"Cohort 2026","people.html":"People","contact.html":"Two ways in."};
+var titles={"index.html":"Hackcessible","cohorts.html":"Cohort 2026","groups.html":"Cohort 2026","people.html":"People","contact.html":"Two ways in.","apply.html":"Cohort 2027"};
 var veil=document.createElement("div");veil.className="route-veil";veil.innerHTML='<span class="route-title"></span>';document.body.appendChild(veil);var veilTitle=veil.firstChild;
+/* Screen readers get no page-load cue from a fetch-and-swap, so announce each route change. */
+var routeNote=document.createElement("p");routeNote.className="sr-only";routeNote.setAttribute("aria-live","polite");routeNote.setAttribute("aria-atomic","true");document.body.appendChild(routeNote);
 
 /* SPA-Lite Navigation: fetch + DOM swap with CSS transitions & route veil overdrop */
 var main=document.getElementById("main")||document.querySelector("main")||document.body;
@@ -282,6 +286,9 @@ var scripts=main.querySelectorAll("script");
 scripts.forEach(function(old){var s=document.createElement("script");Array.from(old.attributes).forEach(function(a){s.setAttribute(a.name,a.value)});s.appendChild(document.createTextNode(old.innerHTML));old.parentNode.replaceChild(s,old)});
 }
 if(addHistory)history.pushState({url:url},"",url);
+/* Move focus to the new page heading, as a full page load would reset it to the top. */
+var h1=main.querySelector("h1");if(h1){h1.setAttribute("tabindex","-1");h1.style.outline="none";try{h1.focus({preventScroll:true})}catch(e){}}
+routeNote.textContent="";setTimeout(function(){routeNote.textContent=document.title},60);
 if(url.indexOf("#")===-1){window.scrollTo(0,0)}else{var hash=url.split("#")[1];setTimeout(function(){var el=document.getElementById(hash);if(el)el.scrollIntoView()},0)}
 
 /* Enter animation with header pan-in & veil reveal */

@@ -1,202 +1,93 @@
-# Design System Master File
+# Hackcessible design system (as built)
 
-> **LOGIC:** When building a specific page, first check `design-system/pages/[page-name].md`.
-> If that file exists, its rules **override** this Master file.
-> If not, strictly follow the rules below.
+> This file describes the system the live site actually ships. It replaces a
+> generated template (Space Mono, brown/cream, "Climate Tech") that never matched
+> the code. When code and this file disagree, fix one of them in the same PR.
 
----
+Last audited: 2026-12-10.
 
-**Project:** Hackcessible Website
-**Generated:** 2026-06-04 12:52:54
-**Category:** Sustainable Energy / Climate Tech
+## Principles
 
----
+1. **Accessible first.** Hackcessible is an accessibility programme; the site is
+   its proof. WCAG 2.2 AA is the floor, not the goal.
+2. **Editorial and confident.** Ultra-heavy display type, generous space, real
+   photographs of real people.
+3. **Motion is optional.** Every animation must have a `prefers-reduced-motion`
+   off switch and must never hide content from keyboard or screen-reader users.
 
-## Global Rules
+## Colour tokens
 
-### Color Palette
+Defined in `styles.css` `:root` and `[data-theme=dark]`; `enhancements.css`
+currently re-declares the light neutrals (see "Known debt").
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#92400E` | `--color-primary` |
-| Secondary | `#B45309` | `--color-secondary` |
-| CTA/Accent | `#F8FAFC` | `--color-cta` |
-| Background | `#FEF3C7` | `--color-background` |
-| Text | `#78350F` | `--color-text` |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--paper` | `#f2f3f7` (effective) | `#0b0f19` | Page background |
+| `--ink` | `#10131a` | `#f4f6fc` | Body text, primary fills |
+| `--muted` | `#5f6673` (effective) | `#9ba5c0` | Secondary text (≥ 4.5:1 on paper) |
+| `--line` | `#c9ced8` (effective) | `rgba(255,255,255,.14)` | Hairlines, card borders |
+| `--panel` | `#e9edf3` (effective) | `#141b2d` | Cards |
+| `--blue` | `#3155e7` | `#3a62ff` | Brand surface (case stage, sponsor card) |
+| `--coral` | `#ff6047` | `#ff6c54` | Accent, focus halo — **never text on paper (2.8:1)** |
+| `--yellow` | `#f4d33f` | `#f7da54` | Accent surface; always with `#10131a` text |
 
-**Color Notes:** Warm brown + cream white
+Contrast rules that are easy to break:
 
-### Typography
+- White text on `--blue`: 5.9:1 light, 4.8:1 dark. Do **not** add `opacity` to it
+  (0.9 drops dark mode to 4.2:1 and fails).
+- `--blue` as text on dark paper is 4.0:1: large text (≥ 24px, or ≥ 18.66px bold) only.
+- `--coral` fails as text on paper; use it for fills, borders and halos.
 
-- **Heading Font:** Space Mono
-- **Body Font:** Space Mono
-- **Mood:** brutalist, raw, technical, monospace, minimal, stark
-- **Google Fonts:** [Space Mono + Space Mono](https://fonts.google.com/share?selection.family=Space+Mono:wght@400;700)
+## Typography
 
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
-```
+- Family: **Plus Jakarta Sans** variable (wght 200–800), self-hosted as a
+  Latin-subset WOFF2 (`fonts/PlusJakartaSans-VariableFont_wght.woff2`, about 49 KB),
+  preloaded on every page, `font-display: swap`.
+- Fallback: `"Jakarta Fallback"`, which is Arial with `size-adjust`, ascent and descent
+  overrides matched to Jakarta so the font swap does not reflow the page.
+- If the font file ever changes, **rename it** because fonts are served `immutable`.
+- Display headings: weight 800, `letter-spacing` between `-.055em` and `-.085em`,
+  `line-height` .82–1.
+- Kicker: 12px, uppercase, `.16em` tracking, weight 800.
+- **Minimum text size: 12px.** Nothing user-visible goes below it.
 
-### Spacing Variables
+## Shape, depth, layers
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
+- Radii in use: 999px (pills), 28px (hero, project cards), 24px (doors, cards),
+  22px (person cards), 18px (mobile hero), 14px (marks). Prefer these; do not add new ones.
+- Z-index ladder: content 0–9 · nav 50 · progress 60 · cursor 80 · page wipe 90 ·
+  intro 100 · lightbox 120 · quick jump 130 · toast 140.
 
-### Shadow Depths
+## Interaction and accessibility contract
 
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+- **Focus:** global two-tone ring, `outline: 3px solid var(--ink)` at a 3px offset
+  plus a 6px `--coral` halo. It reads at 3:1 or better on every surface. Do not
+  override it per component.
+- **Hidden overlays** (lightbox, quick jump, back-to-top) must use
+  `visibility:hidden` when closed, so they leave the tab order.
+- **SPA-lite navigation** moves focus to the new `h1` and announces the new page
+  title through a polite live region (`.sr-only[aria-live]`).
+- Touch targets are at least 44×44px.
+- Scrollable regions (mobile hero strip) need `tabindex="0"` and a role and label.
+- `.reveal` content is forced visible when it, or something inside it, has focus.
 
----
+## Performance contract
 
-## Component Specs
+- Script-injected chrome (nav, people strips) must have its space reserved in CSS
+  (`#site-nav{min-height:84px}` and similar). Target CLS 0.
+- Every content image: `width`/`height`, AVIF + WebP sources, a ~900w variant and
+  correct `sizes`. Below-the-fold images use `loading="lazy" decoding="async"`, and the LCP image uses
+  `fetchpriority="high"` and is **never** lazy.
+- Logos: WebP at ≤ 2× display size (≈ 600px wide).
+- CSS/JS links carry `?v=YYYYMMDD`. **Bump it whenever those files change**:
+  they are cached for an hour (see `vercel.json`).
 
-### Buttons
+## Known debt (next pass)
 
-```css
-/* Primary Button */
-.btn-primary {
-  background: #F8FAFC;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #92400E;
-  border: 2px solid #92400E;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-```
-
-### Cards
-
-```css
-.card {
-  background: #FEF3C7;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
-
-.input:focus {
-  border-color: #92400E;
-  outline: none;
-  box-shadow: 0 0 0 3px #92400E20;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
-```
-
----
-
-## Style Guidelines
-
-**Style:** Vibrant & Block-based
-
-**Keywords:** Bold, energetic, playful, block layout, geometric shapes, high color contrast, duotone, modern, energetic
-
-**Best For:** Startups, creative agencies, gaming, social media, youth-focused, entertainment, consumer
-
-**Key Effects:** Large sections (48px+ gaps), animated patterns, bold hover (color shift), scroll-snap, large type (32px+), 200-300ms
-
-### Page Pattern
-
-**Pattern Name:** Feature-Rich Showcase
-
-- **CTA Placement:** Above fold
-- **Section Order:** Hero > Features > CTA
-
----
-
-## Anti-Patterns (Do NOT Use)
-
-- ❌ Flat design without depth
-- ❌ Text-heavy pages
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
-
----
-
-## Pre-Delivery Checklist
-
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- Tokens are declared in two files (`styles.css`, `enhancements.css`). Merge them
+  into one `:root` block and update the `theme-color` meta tags to the effective
+  paper colour (`#f2f3f7`).
+- About 48 raw hex colours and 52 distinct `font-size` values live outside the tokens.
+  Introduce a type scale (`--fs-*`) and spacing scale (`--space-*`) and migrate.
+- Four stylesheets are render-blocking on each page. Fold `experience-updates.css`,
+  `enhancements.css` and `repairs.css` into `styles.css` once they stabilise.
