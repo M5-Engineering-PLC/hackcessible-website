@@ -1,9 +1,11 @@
 /* POST /api/apply — Cohort 2027 applications.
-   Validates on the server, drops honeypot submissions, and stores the row in
-   Supabase through its REST API with a server-only key (never sent to the
-   browser). Needs two Vercel environment variables:
-     SUPABASE_URL         https://<ref>.supabase.co
-     SUPABASE_SECRET_KEY  secret (service-role) key for that project
+   Validates on the server, drops honeypot submissions, then forwards the
+   application to the Google Apps Script web app that sits on the
+   "Hackcessible Cohort 2027 applications" Google Sheet (see
+   google-apps-script/). That script appends a row and makes a PDF profile.
+   Needs two Vercel environment variables (server-only, never sent to the browser):
+     APPLY_WEBHOOK_URL     the Apps Script web app URL (ends in /exec)
+     APPLY_WEBHOOK_SECRET  the shared secret that setup() printed
    Without them the endpoint answers 503 and the form offers an email fallback. */
 
 const crypto = require("crypto");
@@ -36,6 +38,14 @@ function validate(body) {
   if (!GENDERS.includes(row.gender || "")) errors.push("gender is not one of the options");
   const skills = Array.isArray(body.skills) ? body.skills.map(clean).filter((s) => SKILLS.includes(s)) : [];
   row.skills = [...new Set(skills)];
+  const links = Array.isArray(body.links) ? body.links.map(clean).filter(Boolean) : [];
+  if (links.length > 3) errors.push("add at most 3 links");
+  for (const l of links) {
+    let u = null;
+    try { u = new URL(l); } catch {}
+    if (!u || !/^https?:$/.test(u.protocol) || l.length > 300) { errors.push(`"${l.slice(0, 60)}" is not a web link`); }
+  }
+  row.links = links.slice(0, 3);
   if (body.consent !== "yes") errors.push("consent is required");
   row.consent_at = new Date().toISOString();
   return { errors, row };
@@ -61,21 +71,25 @@ module.exports = async function handler(req, res) {
   const { errors, row } = validate(body);
   if (errors.length) return res.status(400).json({ errors });
 
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) return res.status(503).json({ error: "Applications are not connected yet" });
+  const url = process.env.APPLY_WEBHOOK_URL, secret = process.env.APPLY_WEBHOOK_SECRET;
+  if (!url || !secret) return res.status(503).json({ error: "Applications are not connected yet" });
 
   row.reference = reference;
-  row.user_agent = String(req.headers["user-agent"] || "").slice(0, 300);
   try {
-    const r = await fetch(`${url.replace(/\/$/, "")}/rest/v1/cohort_2027_applications`, {
-      method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify(row)
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 25000);
+    /* Apps Script answers with a redirect to its output; fetch follows it. */
+    const r = await fetch(url, {
+      method: "POST", redirect: "follow", signal: ctrl.signal,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ secret, application: row })
     });
-    if (r.status === 409) return res.status(200).json({ ok: true, reference: "already-received" });
-    if (!r.ok) { console.error("apply: storage error", r.status, (await r.text()).slice(0, 300)); return res.status(502).json({ error: "Storage error" }); }
+    clearTimeout(timer);
+    const out = await r.json().catch(() => ({}));
+    if (out.duplicate) return res.status(200).json({ ok: true, duplicate: true, reference: "already received" });
+    if (!r.ok || !out.ok) { console.error("apply: sheet error", r.status, out.error); return res.status(502).json({ error: "Storage error" }); }
   } catch (e) {
-    console.error("apply: storage unreachable", e && e.message);
+    console.error("apply: sheet unreachable", e && e.message);
     return res.status(502).json({ error: "Storage unreachable" });
   }
   return res.status(201).json({ ok: true, reference });

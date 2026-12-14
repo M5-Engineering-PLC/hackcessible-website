@@ -17,9 +17,11 @@
     var data = {}, fd = new FormData(form);
     fd.forEach(function (v, k) {
       if (k === "skills") (data.skills = data.skills || []).push(v);
+      else if (k === "links") { if (String(v).trim()) (data.links = data.links || []).push(String(v).trim()); }
       else data[k] = typeof v === "string" ? v.trim() : v;
     });
     data.skills = data.skills || [];
+    data.links = data.links || [];
     return data;
   }
   function save() {
@@ -36,7 +38,9 @@
     Object.keys(d).forEach(function (k) {
       var els = form.elements[k];
       if (!els) return;
-      if (els.length && els[0] && (els[0].type === "checkbox" || els[0].type === "radio")) {
+      if (k === "links" && els.length) {
+        [].forEach.call(els, function (el, i) { el.value = (d.links || [])[i] || ""; });
+      } else if (els.length && els[0] && (els[0].type === "checkbox" || els[0].type === "radio")) {
         [].forEach.call(els, function (el) {
           el.checked = Array.isArray(d[k]) ? d[k].indexOf(el.value) > -1 : el.value === d[k];
         });
@@ -73,6 +77,7 @@
     if (el.type === "radio") return "Choose whether you can take part";
     if (v.valueMissing && el.dataset.missing) return el.dataset.missing;
     if (v.valueMissing) return el.tagName === "SELECT" ? "Choose your " + name.toLowerCase() : "Enter your " + name.toLowerCase();
+    if (v.typeMismatch && el.type === "url") return "Enter a full web link starting with https://";
     if (v.typeMismatch && el.type === "email") return "Enter an email address like name@example.com";
     if (v.tooShort) return "Write a little more for " + name.toLowerCase() + " (at least " + el.minLength + " characters)";
     if (v.tooLong) return name + " must be " + el.maxLength + " characters or fewer";
@@ -90,11 +95,11 @@
     if (phone && phone.value.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(phone.value.trim())) phone.setCustomValidity("bad");
     else if (phone) phone.setCustomValidity("");
     [].forEach.call(form.elements, function (el) {
-      if (!el.willValidate || el.checkValidity() || seen[el.name]) return;
-      seen[el.name] = 1;
+      if (!el.willValidate || el.checkValidity() || seen[el.name + (el.name === "links" ? el.id : "")]) return;
+      seen[el.name + (el.name === "links" ? el.id : "")] = 1;
       var msg = el.name === "phone" && el.validity.customError ? "Enter a phone number with digits only, for example +254 712 345 678" : messageFor(el);
       var field = el.closest("fieldset.checks") || el.closest(".field");
-      var id = "err-" + el.name;
+      var id = "err-" + (el.name === "links" ? el.id : el.name);
       var p = document.createElement("p");
       p.className = "field-error"; p.id = id;
       p.innerHTML = '<span class="sr-only">Error: </span>' + msg;
@@ -141,7 +146,7 @@
       "Hackcessible Cohort 2027 application", "",
       "Name: " + d.full_name, "Email: " + d.email, "Phone: " + d.phone, "Gender: " + (d.gender || "Prefer not to say"),
       "Institution: " + d.institution, "Course: " + d.programme, "Year: " + d.year_of_study,
-      "Skills: " + (d.skills || []).join(", "), "", "Why: " + d.motivation, "",
+      "Skills: " + (d.skills || []).join(", "), "Links: " + (d.links || []).join(" "), "", "Why: " + d.motivation, "",
       "Experience: " + (d.experience || ""), "Availability: " + d.availability,
       "Access needs: " + (d.access_needs || ""), "Heard from: " + (d.heard_from || "")
     ];
@@ -166,7 +171,7 @@
         if (res.ok) {
           try { localStorage.removeItem(KEY); } catch (e) {}
           form.hidden = true;
-          showStatus("is-success", "<h2>Application received. Thank you, " + escapeHtml(data.full_name.split(" ")[0]) + ".</h2><p>We have your application for Cohort 2027. We will be in touch at <strong>" + escapeHtml(data.email) + "</strong>. Your reference is <strong>" + escapeHtml(res.body.reference || "") + "</strong>.</p><p><a class=\"btn\" href=\"cohorts.html\">See what Cohort 2026 built →</a></p>");
+          showStatus("is-success", "<h2>Application received. Thank you, " + escapeHtml(data.full_name.split(" ")[0]) + ".</h2><p>We have your application for Cohort 2027. We will be in touch at <strong>" + escapeHtml(data.email) + "</strong>. " + (res.body.duplicate ? "We already had an application from this email, so we kept your first one. Email " + EMAIL + " if you need to change it." : "Your reference is <strong>" + escapeHtml(res.body.reference || "") + "</strong>.") + "</p><p><a class=\"btn\" href=\"cohorts.html\">See what Cohort 2026 built →</a></p>");
           return;
         }
         if (res.status === 400 && res.body.errors) {

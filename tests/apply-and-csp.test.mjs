@@ -31,6 +31,9 @@ test("apply endpoint validates and normalises applications", () => {
   assert.ok(validate({ ...good, email: "nope" }).errors.length > 0);
   assert.ok(validate({ ...good, year_of_study: "DROP TABLE" }).errors.length > 0);
   assert.ok(validate({ ...good, motivation: "short" }).errors.length > 0);
+  assert.deepEqual(validate({ ...good, links: ["https://youtu.be/x", " "] }).row.links, ["https://youtu.be/x"]);
+  assert.ok(validate({ ...good, links: ["javascript:alert(1)"] }).errors.length > 0);
+  assert.ok(validate({ ...good, links: ["https://a.b", "https://a.b", "https://a.b", "https://a.b"] }).errors.length > 0);
 });
 
 test("apply page is linked from nav, home and sitemap", () => {
