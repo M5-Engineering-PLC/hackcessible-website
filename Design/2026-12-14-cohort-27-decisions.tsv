@@ -1,0 +1,6 @@
+ts	phase	decision	why	evidence	result
+2026-12-14T20:50:05Z	start	Use the current remote default branch as the launch baseline.	The open local worktree contains earlier work and has uncommitted edits.	Repository base da5b210	Original checkout preserved
+2026-12-14T20:50:05Z	design	Lead the site with eligibility and Apply. Keep the application in five short steps.	Applicants can see what is expected before entering details and recover a draft.	index.html; apply.html	Implemented
+2026-12-14T20:50:05Z	media	Use a graded programme excerpt with user-initiated playback.	The original logistics segment gives a different team count. The page shows the current details and loads the film on request.	assets/video/README.md	Implemented
+2026-12-14T20:50:05Z	navigation	Replace the partial router with browser navigation and a short optional crossfade.	The partial route guard could leave the wrong page under a Back or Forward URL.	site.js; enhancements.css	Verified with browser history
+2026-12-14T20:50:05Z	verification	Use a controlled response for application tests.	A real application writes to a shared Sheet and Drive.	tests/apply-and-csp.test.mjs	Local verification; production receipt pending
