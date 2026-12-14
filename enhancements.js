@@ -40,9 +40,9 @@
   lightbox.setAttribute("aria-label", "Image viewer");
 
   var cmdk = el("div", "cmdk",
-    '<div class="cmdk-panel">' +
-      '<input type="text" placeholder="Jump to a page or action…" aria-label="Quick jump" autocomplete="off" spellcheck="false">' +
-      '<ul class="cmdk-list" role="listbox"></ul>' +
+    '<div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Quick jump">' +
+      '<input type="text" role="combobox" aria-controls="cmdkList" aria-expanded="true" aria-autocomplete="list" placeholder="Jump to a page or action…" aria-label="Quick jump" autocomplete="off" spellcheck="false">' +
+      '<ul class="cmdk-list" id="cmdkList" role="listbox" aria-label="Pages and actions"></ul>' +
       '<div class="cmdk-hint"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>' +
     '</div>');
 
@@ -220,7 +220,7 @@
     { t: "People", s: "Page", i: "P", go: "people.html" },
     { t: "Contact", s: "Page", i: "@", go: "contact.html" },
     { t: "Sponsor a cohort", s: "Action", i: "★", go: "contact.html#sponsor" },
-    { t: "Join the student interest list", s: "Action", i: "＋", go: "contact.html#interest" },
+    { t: "Apply for Cohort 2027", s: "Action", i: "＋", go: "apply.html" },
     { t: "TimeKeeper case study", s: "Case", i: "1", go: "cohorts.html#timekeeper" },
     { t: "Sawa case study", s: "Case", i: "2", go: "cohorts.html#sawa" },
     { t: "Email nbi.cime@aku.edu", s: "Action", i: "✉", run: function () { location.href = "mailto:nbi.cime@aku.edu"; } }
@@ -230,8 +230,9 @@
 
   function renderCmd() {
     cmdList.innerHTML = shown.map(function (a, i) {
-      return '<li role="option" data-i="' + i + '" aria-selected="' + (i === pick) + '"><i>' + a.i + '</i>' + a.t + '<small>' + a.s + '</small></li>';
-    }).join("") || '<li aria-selected="false" style="cursor:default;color:var(--muted)">No matches</li>';
+      return '<li role="option" id="cmdk-opt-' + i + '" data-i="' + i + '" aria-selected="' + (i === pick) + '"><i>' + a.i + '</i>' + a.t + '<small>' + a.s + '</small></li>';
+    }).join("") || '<li role="option" aria-disabled="true" aria-selected="false" style="cursor:default;color:var(--muted)">No matches</li>';
+    if (shown.length) cmdInput.setAttribute("aria-activedescendant", "cmdk-opt-" + pick); else cmdInput.removeAttribute("aria-activedescendant");
   }
   function filter(q) {
     q = q.trim().toLowerCase();
