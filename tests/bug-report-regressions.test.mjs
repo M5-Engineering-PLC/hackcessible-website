@@ -10,7 +10,7 @@ test('site-wide routes and contact address stay canonical', async () => {
   const source = files.join('\n');
   assert.doesNotMatch(source, /href="(?:index|groups)\.html"[^>]*>[^<]*Cohort/i);
   for (const match of source.matchAll(/mailto:([^?"'&]+)/g)) assert.equal(match[1], 'nbi.cime@aku.edu');
-  assert.match(files[4], /href="cohorts\.html">Cohorts/);
+  assert.match(files[4], /href="\/?cohorts\.html">Cohorts/);
 });
 
 test('reported typography, light theme and footer hover fixes are present', async () => {
