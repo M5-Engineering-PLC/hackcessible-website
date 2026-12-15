@@ -68,7 +68,7 @@ async function sendConfirmation(row) {
   const text = [
     "Thank you for applying to Hackcessible Kenya Cohort 2027.",
     "Your reference is " + row.reference + ".",
-    "We are reviewing applications. We?ll email you before the cohort starts on 25 January 2027. Shortlisted applicants will receive the dates for the three in-person days.",
+    "We are reviewing applications. We will email you before the cohort starts on 25 January 2027. Shortlisted applicants will receive the dates for the three in-person days.",
     "Your answers",
     ...answers
   ].join("\n\n");
