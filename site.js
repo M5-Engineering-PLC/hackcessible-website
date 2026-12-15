@@ -100,7 +100,10 @@ function splitAndObserve(skip) {
       });
     }
     element.classList.add("rw-ready");
-    observer.observe(element);
+    // Start what is already on screen now: waiting for the observer costs one more frame before the entrance.
+    var box = element.getBoundingClientRect();
+    if (box.bottom > 0 && box.top < innerHeight) element.classList.add("rw-in");
+    else observer.observe(element);
   });
 }
 function enterPage() {
