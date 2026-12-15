@@ -93,6 +93,10 @@ test('motion leaves route history to the browser and honors reduced motion', asy
   assert.doesNotMatch(js, /popstate|history\.pushState|addEventListener\("wheel"/);
   assert.match(js, /navShell\.classList\.toggle\("scrolled"/);
   assert.match(js, /class="brand" href="\/"/);
-  assert.match(styles, /\.rw-in > \.rw[^\n]+animation: word-in/);
+  assert.doesNotMatch(js, /hkRouteVeil|splitAndObserve|location\.assign|setTimeout/);
+  assert.doesNotMatch(styles, /data-veil|word-in/);
+  assert.match(styles, /data-entrance="heading"[^{}]+#main h1\s*\{\s*animation: heading-in/);
+  assert.match(home, /class="home-opening" hidden aria-hidden="true"/);
+  assert.match(styles, /animation: brand-drop/);
   assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)[^@]+theme-toggle svg/);
 });

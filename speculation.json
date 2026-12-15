@@ -1,6 +1,8 @@
 {
-  "prerender": [{
-    "where": { "selector_matches": "a:is([href='/'],[href='/cohorts'],[href='/people'],[href='/contact'],[href='/apply'],[href$='.html']):not([aria-current]):not([target])" },
-    "eagerness": "moderate"
+  "prefetch": [{
+    "where": {
+      "selector_matches": "a:is([href='/'],[href='/cohorts'],[href='/people'],[href='/contact'],[href='/apply'],[href='/accessibility']):not([aria-current]):not([target]):not([download])"
+    },
+    "eagerness": "eager"
   }]
 }

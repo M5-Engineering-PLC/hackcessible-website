@@ -7,6 +7,14 @@
   ],
   "headers": [
     {
+      "source": "/",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=60" }]
+    },
+    {
+      "source": "/(cohorts|people|contact|apply|accessibility)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=60" }]
+    },
+    {
       "source": "/speculation.json",
       "headers": [
         {

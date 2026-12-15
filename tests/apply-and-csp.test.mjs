@@ -20,13 +20,22 @@ test("every inline script is allowed by a CSP hash (edit an inline script => upd
   }
 });
 
-test("navigation advertises an external prerender ruleset with a browser-readable MIME type", () => {
+test("navigation prefetches only public pages and briefly caches their documents", () => {
   const header = vercel.headers.find(rule => rule.source === "/(.*)").headers.find(item => item.key === "Speculation-Rules");
   const path = JSON.parse(header.value);
   const content = vercel.headers.find(rule => rule.source === path).headers.find(item => item.key === "Content-Type");
   assert.equal(content.value, "application/speculationrules+json");
   const rules = JSON.parse(readFileSync(new URL(".." + path, import.meta.url)));
-  assert.equal(rules.prerender[0].eagerness, "moderate");
+  assert.equal(rules.prefetch[0].eagerness, "eager");
+  assert.equal(rules.prerender, undefined);
+  const routes = ["/", "/cohorts", "/people", "/contact", "/apply", "/accessibility"];
+  const selector = rules.prefetch[0].where.selector_matches;
+  assert.deepEqual([...selector.matchAll(/\[href='([^']+)'\]/g)].map(match => match[1]), routes);
+  assert.match(selector, /:not\(\[aria-current\]\):not\(\[target\]\):not\(\[download\]\)/);
+  const cacheControl = source => vercel.headers.find(rule => rule.source === source).headers.find(item => item.key === "Cache-Control").value;
+  assert.equal(cacheControl("/"), "public, max-age=60");
+  assert.equal(cacheControl("/(cohorts|people|contact|apply|accessibility)"), "public, max-age=60");
+  assert.equal(cacheControl("/api/(.*)"), "no-store");
 });
 
 test("apply endpoint validates and normalises applications", () => {
