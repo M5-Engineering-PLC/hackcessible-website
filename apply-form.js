@@ -387,6 +387,7 @@
         const first = group[0];
         let label = labelFor(first);
         let value = fieldValue(group);
+        if (first === phone && value) value = "+254 " + phone.value;
         if (first.name === "skills") label = "Skills";
         if (first.name === "links") label = "Links to your work";
         if (Array.isArray(value)) value = value.filter((answer) => answer.trim()).join(first.name === "links" ? "\n" : ", ");
