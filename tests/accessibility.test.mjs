@@ -98,7 +98,7 @@ test("only destination headings enter and history restores stay still", () => {
 test("home opens once per session on direct or external entry", () => {
   const page = openPage(null, false, { referrer: "https://example.org/" });
   assert.equal(page.root.dataset.entrance, "home");
-  page.send("animationend", { animationName: "brand-drop" });
+  page.send("animationend", { animationName: "hero-drop" });
   assert.equal(page.root.dataset.entrance, undefined);
   for (const options of [{ session: page.session }, { referrer: origin + "/apply" }, { blocked: true }]) {
     assert.equal(openPage(null, false, options).root.dataset.entrance, undefined);

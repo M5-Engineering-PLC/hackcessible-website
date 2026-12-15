@@ -921,33 +921,81 @@ html { scroll-padding-bottom: 5rem; }
   :root[data-entrance="heading"]:not([data-motion]) #main h1 {
     animation: heading-in 220ms cubic-bezier(.2,.7,.3,1);
   }
+  /* Hero drop: the wheel turns on a deep navy panel, flies to its nav slot,
+     and the panel lifts off the top so the cohort photo falls into place. */
   :root[data-entrance="home"]:not([data-motion]) .home-opening:has(svg) {
-    display: grid;
-    place-items: center;
-    position: absolute;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
     pointer-events: none;
-    left: 50%;
-    top: 40%;
-    width: clamp(88px, 14vh, 136px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #fffaf2;
-    opacity: 0;
-    animation: brand-drop 680ms both;
+  }
+  :root[data-entrance="home"]:not([data-motion]) .home-opening::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #141a3d;
+    animation: hero-drop 1300ms cubic-bezier(.76,0,.24,1) both;
+  }
+  :root[data-entrance="home"]:not([data-motion]) .opening-lockup {
+    animation: lockup-fly 1300ms both;
+  }
+  :root[data-entrance="home"]:not([data-motion]) .opening-lockup .brand-mark svg {
+    animation: brand-drop 1300ms both;
+  }
+  :root[data-entrance="home"]:not([data-motion]) .opening-lockup .brand-word {
+    animation: word-meet 1300ms both;
+  }
+  :root[data-entrance="home"]:not([data-motion]) .home-hero > picture {
+    animation: hero-fall 1300ms both;
   }
 }
-.home-opening .brand-mark {
-  width: 72%;
-  height: 72%;
+/* The lockup keeps the nav's 38 : 11 : 148 proportions, so one uniform scale lands it on the nav brand. */
+.opening-lockup {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  transform-origin: 56px 50%;
+}
+.opening-lockup .brand-mark {
+  width: 112px;
+  height: 112px;
   padding: 0;
   background: transparent;
   box-shadow: none;
 }
+.opening-lockup .brand-mark svg { transition: none; }
+.opening-lockup svg.brand-word { width: 436px; height: 94px; }
+.opening-lockup .brand-word text { fill: #fff; }
 @keyframes heading-in {
   from { opacity: .65; transform: translateY(7px); }
 }
 @keyframes brand-drop {
-  0% { opacity: 0; transform: translate(-50%, -105%); animation-timing-function: cubic-bezier(.2,.75,.3,1); }
-  40%, 58% { opacity: 1; transform: translate(-50%, -50%); animation-timing-function: cubic-bezier(.6,0,.8,.35); }
-  100% { opacity: 0; transform: translate(-50%, -125%); }
+  0% { opacity: 0; transform: scale(.7) rotate(-120deg); animation-timing-function: cubic-bezier(.23,1,.32,1); }
+  15% { opacity: 1; }
+  45% { transform: rotate(240deg); animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  88%, 100% { transform: rotate(360deg); }
 }
+@keyframes word-meet {
+  0%, 12% { opacity: 0; transform: translateX(45vw); animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  42%, 100% { opacity: 1; transform: none; }
+}
+@keyframes lockup-fly {
+  0%, 48% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  88% { opacity: 1; transform: translate(var(--tx,0px), var(--ty,0px)) scale(var(--ts,.34)); }
+  100% { opacity: 0; transform: translate(var(--tx,0px), var(--ty,0px)) scale(var(--ts,.34)); }
+}
+@keyframes hero-drop {
+  0%, 48% { clip-path: inset(0 0 0 0 round 0); }
+  100% { clip-path: inset(100% 0 0 0 round 50% 50% 0 0 / 60px 60px 0 0); }
+}
+@keyframes hero-fall {
+  0%, 48% { transform: translateY(-7%) scale(1.06); animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  100% { transform: none; }
+}
+

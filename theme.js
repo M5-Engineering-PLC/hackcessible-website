@@ -61,7 +61,7 @@
     addEventListener("pagehide", clearEntrance, { once: true });
     for (const event of ["animationend", "animationcancel"]) {
       document.addEventListener(event, ({ animationName }) => {
-        if (animationName === "heading-in" || animationName === "brand-drop") clearEntrance();
+        if (animationName === "heading-in" || animationName === "hero-drop") clearEntrance();
       });
     }
   }
