@@ -63,8 +63,13 @@ function validate(body) {
   return { errors, row };
 }
 
-async function sendConfirmation(row) {
-  const { RESEND_API_KEY, MAIL_FROM, MAIL_REPLY_TO, MAIL_BCC } = process.env;
+/* The full copy of each application, with every answer, goes to the team only.
+   Applicants get a short confirmation from the M5 mailbox instead, so the site
+   never emails their answers back to them. */
+const TEAM_INBOXES = ["m5engineeringllc26@gmail.com", "nbi.cime@aku.edu"];
+
+async function sendTeamCopy(row) {
+  const { RESEND_API_KEY, MAIL_FROM, MAIL_REPLY_TO } = process.env;
   if (!RESEND_API_KEY || !MAIL_FROM || !MAIL_REPLY_TO) return;
 
   const answers = Object.entries(row)
@@ -75,11 +80,10 @@ async function sendConfirmation(row) {
       return label[0].toUpperCase() + label.slice(1) + ": " + (answer || "No answer");
     });
   const text = [
-    "Thank you for applying to Hackcessible Kenya Cohort 2027.",
-    "Your reference is " + row.reference + ".",
-    "We are reviewing applications. We will email you before the cohort starts on 25 January 2027. Shortlisted applicants will receive the dates for the three in-person days.",
-    "Replies to this email are rejected. If you need help, email info@hackcessible.co.ke.",
-    "Your answers",
+    "New application to Hackcessible Kenya Cohort 2027.",
+    "Reference: " + row.reference + ".",
+    "This full copy goes only to the team. The applicant does not receive it.",
+    "Answers",
     ...answers
   ].join("\n\n");
   const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -88,12 +92,12 @@ async function sendConfirmation(row) {
     signal: AbortSignal.timeout(4000),
     headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: MAIL_FROM, to: [row.email], reply_to: MAIL_REPLY_TO, bcc: MAIL_BCC ? MAIL_BCC.split(",").map((a) => a.trim()).filter(Boolean) : undefined,
-      subject: "Hackcessible Kenya received your Cohort 2027 application",
+      from: MAIL_FROM, to: TEAM_INBOXES, reply_to: MAIL_REPLY_TO,
+      subject: "New Cohort 2027 application: " + row.full_name + " (" + row.reference + ")",
       text, html: "<p>" + escaped.replaceAll("\n\n", "</p><p>").replaceAll("\n", "<br>") + "</p>"
     })
   });
-  if (!response.ok) console.error("apply: confirmation rejected", response.status);
+  if (!response.ok) console.error("apply: team copy rejected", response.status);
 }
 
 module.exports = async function handler(req, res) {
@@ -162,9 +166,9 @@ module.exports = async function handler(req, res) {
     clearTimeout(timer);
   }
   try {
-    await sendConfirmation(row);
+    await sendTeamCopy(row);
   } catch (error) {
-    console.error("apply: confirmation failed", error?.name);
+    console.error("apply: team copy failed", error?.name);
   }
   return res.status(201).json({ ok: true, reference });
 };
