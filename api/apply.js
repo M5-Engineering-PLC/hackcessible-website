@@ -42,6 +42,7 @@ function validate(body) {
   if (!row.skills.includes("Other")) row.other_skill = null;
   if (row.heard_from !== "Friend") row.referred_by = null;
   const links = Array.isArray(body.links) ? body.links.map(clean).filter(Boolean) : [];
+  if (!links.length) errors.push("Add at least one link to your work.");
   if (links.length > 3) errors.push("add at most 3 links");
   for (const l of links) {
     let u = null;
