@@ -354,6 +354,10 @@
     }
     const errors = [];
     for (const group of fields[index]) {
+      if (group[0].name === "links" && !group.some(field => field.value.trim())) {
+        errors.push({ field: group[0], targets: group, message: "Add at least one link to your work." });
+        continue;
+      }
       for (const field of group) {
         if (field.type === "checkbox" || (field.type === "radio" && field !== group[0])) continue;
         const message = validationMessage(field);
