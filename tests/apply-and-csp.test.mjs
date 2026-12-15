@@ -373,3 +373,35 @@ test("drafts saved before the new questions keep their answers and get a one-tim
   announce();
   assert.equal(notice.hidden, true);
 });
+
+test("the sheet filter is widened to cover the new answer columns, keeping its criteria", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const source = readFileSync(new URL("../google-apps-script/Code.gs", import.meta.url), "utf8");
+  const context = {};
+  runInNewContext(source, context);
+  const made = [];
+  const sheetWith = (filter) => ({
+    getMaxRows: () => 1000,
+    getFilter: () => filter,
+    getRange: (row, col, rows, cols) => ({ createFilter: () => {
+      const created = { cols, criteria: [], setColumnFilterCriteria(c, v) { this.criteria.push([c, v]); } };
+      made.push(created);
+      return created;
+    } })
+  });
+  let removed = false;
+  const old = {
+    getRange: () => ({ getColumn: () => 1, getNumColumns: () => 20 }),
+    getColumnFilterCriteria: c => c === 3 ? { copy: () => ({ build: () => "status-is-new" }) } : null,
+    remove: () => { removed = true; }
+  };
+  context.widenFilter(sheetWith(old));
+  assert.equal(removed, true);
+  assert.equal(made[0].cols, 23);
+  assert.deepEqual([...made[0].criteria.map(p => [...p])], [[3, "status-is-new"]]);
+  const wide = { getRange: () => ({ getColumn: () => 1, getNumColumns: () => 23 }), remove: () => assert.fail("should keep a wide filter") };
+  context.widenFilter(sheetWith(wide));
+  context.widenFilter(sheetWith(null));
+  assert.equal(made.length, 2);
+  assert.equal(made[1].cols, 23);
+});

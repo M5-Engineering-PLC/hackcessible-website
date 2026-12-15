@@ -28,10 +28,30 @@ var EXTRA_FIELDS = ["persistent_problem", "something_built", "user_needs"];
 function extraColumnsReady(sh) {
   var range = sh.getRange(1, HEADERS.length + 1, 1, EXTRA_HEADERS.length);
   var current = range.getValues()[0].map(function (v) { return String(v == null ? "" : v); });
-  if (JSON.stringify(current) === JSON.stringify(EXTRA_HEADERS)) return true;
-  if (current.join("") !== "") return false;
-  range.setValues([EXTRA_HEADERS]).setFontWeight("bold").setBackground("#10131a").setFontColor("#ffffff");
+  if (JSON.stringify(current) !== JSON.stringify(EXTRA_HEADERS)) {
+    if (current.join("") !== "") return false;
+    range.setValues([EXTRA_HEADERS]).setFontWeight("bold").setBackground("#10131a").setFontColor("#ffffff");
+  }
+  // A filter that stops at column T would sort applicants without their answers in U to W.
+  try { widenFilter(sh); } catch (err) { console.error("Could not widen the filter: " + err); }
   return true;
+}
+
+/** Makes the header filter cover A to W, keeping any column criteria already set. */
+function widenFilter(sh) {
+  var width = HEADERS.length + EXTRA_HEADERS.length;
+  var filter = sh.getFilter();
+  if (!filter) { sh.getRange(1, 1, sh.getMaxRows(), width).createFilter(); return; }
+  var range = filter.getRange();
+  if (range.getColumn() === 1 && range.getNumColumns() >= width) return;
+  var criteria = [];
+  for (var c = range.getColumn(); c < range.getColumn() + range.getNumColumns(); c++) {
+    var current = filter.getColumnFilterCriteria(c);
+    if (current) criteria.push([c, current.copy().build()]);
+  }
+  filter.remove();
+  var created = sh.getRange(1, 1, sh.getMaxRows(), width).createFilter();
+  criteria.forEach(function (pair) { created.setColumnFilterCriteria(pair[0], pair[1]); });
 }
 
 function hasNewAnswers(a) {
