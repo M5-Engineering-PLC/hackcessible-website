@@ -433,7 +433,8 @@
   --fs-btn:clamp(1rem,.94rem + .3vw,1.125rem);
 }
 body{font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6}
-.home-hero .hero-copy h1,.page-head:not(.apply-intro) h1{font-family:var(--font-display);font-weight:800;font-size:var(--fs-hero);line-height:.9;letter-spacing:-.045em}
+.home-hero .hero-copy h1,.page-head:not(.apply-intro) h1{font-family:var(--font-display);font-weight:800;font-size:var(--fs-hero);line-height:.9;letter-spacing:-.03em}
+@media (max-width:760px){.home-hero .hero-copy h1,.page-head:not(.apply-intro) h1{letter-spacing:-.025em}}
 @media (max-width:760px){.home-hero .hero-copy h1{font-size:clamp(3rem,14vw,4.125rem)}}
 .launch-home .what-we-do h2,.marks-section h2,.case-panel h2{font-family:var(--font-display);font-weight:800;font-size:var(--fs-h2);line-height:1;letter-spacing:-.03em}
 .contact-card h2,.contact-card aside h2,.foot h2,dialog h2{font-family:var(--font-display);font-weight:800;font-size:var(--fs-h3);line-height:1.08;letter-spacing:-.02em}
