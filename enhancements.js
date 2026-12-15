@@ -70,39 +70,6 @@
     scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
   });
 
-  /* ---------------- nav: sliding pill indicator ---------------- */
-  function navIndicator() {
-    var links = document.getElementById("navLinks");
-    if (!links || links.querySelector(".nav-ind")) return;
-    var ind = el("span", "nav-ind");
-    ind.setAttribute("aria-hidden", "true");
-    links.appendChild(ind);
-    var move = function (target) {
-      if (!target || innerWidth < 761) return;
-      ind.style.width = target.offsetWidth + "px";
-      ind.style.height = target.offsetHeight + "px";
-      ind.style.transform = "translate(" + target.offsetLeft + "px," + target.offsetTop + "px)";
-      links.classList.add("ind-on");
-    };
-    var rest = function () {
-      var cur = links.querySelector('[aria-current="page"]');
-      if (cur) move(cur); else links.classList.remove("ind-on");
-    };
-    links.addEventListener("pointerover", function (e) {
-      var a = e.target.closest(".nav-link");
-      if (a) move(a);
-    });
-    links.addEventListener("pointerleave", rest);
-    links.addEventListener("focusin", function (e) {
-      var a = e.target.closest(".nav-link");
-      if (a) move(a);
-    });
-    addEventListener("resize", rest);
-    rest();
-  }
-  navIndicator();
-
-
   /* ---------------- cursor spotlight on cards ---------------- */
   addEventListener("pointermove", function (e) {
     var card = e.target.closest(".door,.project-card");
