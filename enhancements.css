@@ -504,6 +504,7 @@ input[type=tel],.phone-field,.foot small{font-variant-numeric:tabular-nums linin
 .launch-home .hero-copy { right: 5%; }
 .page-head.contact-head:not(.apply-intro) h1 { font-size: var(--fs-h2); line-height: 1; }
 .student-link { font-size: 1rem; }
+.contact-card .contact-action .btn { align-self: flex-start; justify-content: center; gap: .6rem; }
 .apply-figures dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 .apply-figures dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .apply-figures dt { font-size: .82rem; }
