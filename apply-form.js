@@ -1,193 +1,519 @@
-/* Cohort 2027 application form.
-   Loaded from inside <main>, so the SPA-lite router re-runs it on arrival.
-   It must be safe to run more than once. */
-(function () {
-  var form = document.getElementById("applyForm");
+/* Re-run when the site router inserts a fresh application form. */
+(() => {
+  const form = document.getElementById("applyForm");
   if (!form || form.dataset.bound) return;
   form.dataset.bound = "1";
 
-  var status = document.getElementById("applyStatus");
-  var KEY = "hk-apply-2027-draft";
-  var ENDPOINT = "/api/apply";
-  var EMAIL = "nbi.cime@aku.edu";
+  const step = document.getElementById("applyStep");
+  const progress = form.querySelector("progress");
+  const stages = [...form.querySelectorAll("[data-stage]")];
+  const reviewIndex = stages.length - 1;
+  const review = document.getElementById("applyReview");
+  const required = form.querySelector(".apply-required");
+  const status = document.getElementById("applyStatus");
+  const errorSummary = document.getElementById("applyErrors");
+  const back = document.getElementById("applyBack");
+  const next = document.getElementById("applyNext");
+  const submit = document.getElementById("applySubmit");
+  const sendingNote = document.getElementById("applySending");
+  const saveOnDevice = document.getElementById("applySave");
+  const draftStatus = document.getElementById("applyDraftStatus");
+  const clearDraft = document.getElementById("applyClear");
+  const institution = form.elements.institution;
+  const suggestions = [...form.querySelectorAll(".apply-suggestions button")];
+  const motivation = form.elements.motivation;
+  const count = document.getElementById("ap-motivation-count");
+  const draftKey = "hk-apply-2027-draft";
+  const fields = stages.slice(0, reviewIndex).map((stage) => {
+    const names = new Set([...stage.querySelectorAll("[name]")].map((field) => field.name));
+    return [...names].map((name) => [...form.elements].filter((field) => field.name === name));
+  });
 
-  /* ---------- draft saved on this device ---------- */
-  var SKIP = { consent: 1, website: 1 };
+  let stageIndex = 0;
+  let editing = false;
+  let sending = false;
+  let submitted = false;
+  let dirty = false;
+  let saveTimer;
+
+  function node(tag, text) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    return element;
+  }
+
+  function contactLink() {
+    const link = node("a", "nbi.cime@aku.edu");
+    link.href = "mailto:nbi.cime@aku.edu";
+    return link;
+  }
+
+  function labelFor(field) {
+    return field.dataset.review
+      || field.labels?.[0]?.textContent.replace(/\s*\*|\s*\(optional\)/g, "").trim()
+      || field.name;
+  }
+
   function collect() {
-    var data = {}, fd = new FormData(form);
-    fd.forEach(function (v, k) {
-      if (k === "skills") (data.skills = data.skills || []).push(v);
-      else if (k === "links") { if (String(v).trim()) (data.links = data.links || []).push(String(v).trim()); }
-      else data[k] = typeof v === "string" ? v.trim() : v;
-    });
-    data.skills = data.skills || [];
-    data.links = data.links || [];
-    return data;
-  }
-  function save() {
-    try {
-      var d = collect(), keep = {};
-      Object.keys(d).forEach(function (k) { if (!SKIP[k]) keep[k] = d[k]; });
-      localStorage.setItem(KEY, JSON.stringify(keep));
-    } catch (e) {}
-  }
-  function restore() {
-    var d;
-    try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-    if (!d) return;
-    Object.keys(d).forEach(function (k) {
-      var els = form.elements[k];
-      if (!els) return;
-      if (k === "links" && els.length) {
-        [].forEach.call(els, function (el, i) { el.value = (d.links || [])[i] || ""; });
-      } else if (els.length && els[0] && (els[0].type === "checkbox" || els[0].type === "radio")) {
-        [].forEach.call(els, function (el) {
-          el.checked = Array.isArray(d[k]) ? d[k].indexOf(el.value) > -1 : el.value === d[k];
-        });
-      } else if (els.type !== "checkbox") {
-        els.value = d[k];
+    const result = { skills: [], links: [] };
+    for (const [name, input] of new FormData(form)) {
+      const value = input.trim();
+      if (name === "skills" || name === "links") {
+        if (value) result[name].push(value);
+      } else {
+        result[name] = value;
       }
-    });
+    }
+    return result;
   }
-  restore();
-  var saveT;
-  form.addEventListener("input", function () { clearTimeout(saveT); saveT = setTimeout(save, 400); });
-  form.addEventListener("change", save);
 
-  /* ---------- character count ---------- */
-  var mot = form.elements.motivation, count = document.getElementById("ap-motivation-count");
+  function fieldValue(group) {
+    const first = group[0];
+    if (first.name === "skills") return group.filter((field) => field.checked).map((field) => field.value);
+    if (first.name === "links") return group.map((field) => field.value);
+    if (first.type === "radio") return group.find((field) => field.checked)?.value || "";
+    return first.value;
+  }
+
+  function fillDraft(answers) {
+    for (const group of fields.flat()) {
+      const first = group[0];
+      const answer = answers[first.name];
+      if (first.name === "skills") {
+        group.forEach((field) => { field.checked = Array.isArray(answer) && answer.includes(field.value); });
+      } else if (first.name === "links") {
+        group.forEach((field, index) => {
+          const link = Array.isArray(answer) && answer[index];
+          field.value = typeof link === "string" ? link.slice(0, field.maxLength) : "";
+        });
+      } else if (first.type === "radio") {
+        group.forEach((field) => { field.checked = field.value === answer; });
+      } else if (typeof answer === "string") {
+        first.value = first.maxLength > 0 ? answer.slice(0, first.maxLength) : answer;
+        if (first.tagName === "SELECT" && first.selectedIndex < 0) first.selectedIndex = 0;
+      }
+    }
+  }
+
+  function storedDraft(storage) {
+    try {
+      return window[storage].getItem(draftKey);
+    } catch {
+      return undefined;
+    }
+  }
+
+  function readDraft(storage) {
+    try {
+      const record = JSON.parse(storedDraft(storage) || "null");
+      return record && typeof record === "object" && !Array.isArray(record) ? record : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function changeDraft(storage, record) {
+    try {
+      if (record) window[storage].setItem(draftKey, JSON.stringify(record));
+      else window[storage].removeItem(draftKey);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function clearSubmittedDraft(storage, snapshot) {
+    const current = storedDraft(storage);
+    return current !== undefined && (current !== snapshot || changeDraft(storage, null));
+  }
+
+  function draftRecord(includePrivate) {
+    const answers = {};
+    for (const group of fields.flat()) {
+      const field = group[0];
+      if (includePrivate || !field.hasAttribute("data-private")) answers[field.name] = fieldValue(group);
+    }
+    return { version: 2, step: stageIndex, answers };
+  }
+
+  function flushDraft() {
+    clearTimeout(saveTimer);
+    if (!dirty || submitted) return;
+    dirty = false;
+
+    const temporary = draftRecord(false);
+    const persistent = saveOnDevice.checked ? draftRecord(true) : null;
+    const hasAnswers = Object.values((persistent || temporary).answers).some((value) => (
+      Array.isArray(value) ? value.some(Boolean) : Boolean(value)
+    ));
+    const sessionSaved = changeDraft("sessionStorage", hasAnswers ? temporary : null);
+    if (saveOnDevice.checked) {
+      if (changeDraft("localStorage", hasAnswers ? persistent : null)) {
+        draftStatus.textContent = hasAnswers ? "Draft saved in this browser." : "Your draft will be saved here as you answer.";
+        return;
+      }
+      saveOnDevice.checked = false;
+      draftStatus.textContent = sessionSaved
+        ? "This browser could not save your draft for later. Your temporary draft is available in this tab."
+        : "This browser could not save your draft. Keep this page open to keep your answers.";
+      return;
+    }
+    draftStatus.textContent = sessionSaved ? "" : "Temporary saving is unavailable. Keep this page open to keep your answers.";
+  }
+
+  function restoreDraft() {
+    const local = readDraft("localStorage");
+    const session = readDraft("sessionStorage");
+    const localAnswers = local?.version === 2 && local.answers;
+    saveOnDevice.checked = Boolean(localAnswers);
+    if (localAnswers || session?.answers) {
+      const saved = localAnswers ? local : session;
+      fillDraft(saved.answers);
+      if (Number.isInteger(saved.step)) {
+        stageIndex = Math.max(0, Math.min(reviewIndex, saved.step));
+      }
+      draftStatus.textContent = localAnswers ? "Draft restored from this browser." : "Temporary draft restored from this tab.";
+    } else if (local) {
+      fillDraft(local);
+      const copied = changeDraft("sessionStorage", draftRecord(false));
+      const removed = copied && changeDraft("localStorage", null);
+      draftStatus.textContent = removed
+        ? "Earlier draft restored. To keep all your answers after leaving, save this draft on this device."
+        : "Earlier draft restored. To update or clear the stored copy, use the draft controls below.";
+    }
+    form.elements.consent.checked = false;
+  }
+
+  function syncInstitution() {
+    const value = institution.value.trim().toLowerCase();
+    for (const button of suggestions) {
+      button.setAttribute("aria-pressed", String(button.value.toLowerCase() === value));
+    }
+  }
+
   function paintCount() {
-    if (!mot || !count) return;
-    var left = 1500 - mot.value.length;
+    const left = motivation.maxLength - motivation.value.length;
     count.textContent = left < 300 ? left + " characters left" : "";
   }
-  if (mot) { mot.addEventListener("input", paintCount); paintCount(); }
 
-  /* ---------- validation, GOV.UK-style error summary ---------- */
-  function labelFor(el) {
-    var fs = el.closest("fieldset.checks");
-    if (fs) return fs.querySelector("legend").textContent.replace("*", "").trim();
-    if (el.name === "consent") return "Consent";
-    var l = form.querySelector('label[for="' + el.id + '"]');
-    return l ? l.textContent.replace("*", "").trim() : el.name;
-  }
-  function messageFor(el) {
-    var v = el.validity, name = labelFor(el);
-    if (el.name === "consent") return "Tick the box to agree to how we use your answers";
-    if (el.type === "radio") return "Choose whether you can take part";
-    if (v.valueMissing && el.dataset.missing) return el.dataset.missing;
-    if (v.valueMissing) return el.tagName === "SELECT" ? "Choose your " + name.toLowerCase() : "Enter your " + name.toLowerCase();
-    if (v.typeMismatch && el.type === "url") return "Enter a full web link starting with https://";
-    if (v.typeMismatch && el.type === "email") return "Enter an email address like name@example.com";
-    if (v.tooShort) return "Write a little more for " + name.toLowerCase() + " (at least " + el.minLength + " characters)";
-    if (v.tooLong) return name + " must be " + el.maxLength + " characters or fewer";
-    return "Check " + name.toLowerCase();
-  }
   function clearErrors() {
-    [].forEach.call(form.querySelectorAll(".field-error"), function (n) { n.remove(); });
-    [].forEach.call(form.querySelectorAll("[aria-invalid]"), function (n) { n.removeAttribute("aria-invalid"); });
-    [].forEach.call(form.querySelectorAll(".field.has-error"), function (n) { n.classList.remove("has-error"); });
+    for (const field of form.querySelectorAll("[data-apply-error]")) {
+      const id = field.dataset.applyError;
+      const remaining = (field.getAttribute("aria-describedby") || "").split(" ").filter((item) => item && item !== id);
+      if (remaining.length) field.setAttribute("aria-describedby", remaining.join(" "));
+      else field.removeAttribute("aria-describedby");
+      field.removeAttribute("aria-invalid");
+      delete field.dataset.applyError;
+    }
+    for (const message of form.querySelectorAll(".field-error")) message.remove();
+    for (const field of form.querySelectorAll(".has-error")) field.classList.remove("has-error");
+    errorSummary.hidden = true;
+    errorSummary.replaceChildren();
   }
-  function validate() {
-    clearErrors();
-    var errors = [], seen = {};
-    var phone = form.elements.phone;
-    if (phone && phone.value.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(phone.value.trim())) phone.setCustomValidity("bad");
-    else if (phone) phone.setCustomValidity("");
-    [].forEach.call(form.elements, function (el) {
-      if (!el.willValidate || el.checkValidity() || seen[el.name + (el.name === "links" ? el.id : "")]) return;
-      seen[el.name + (el.name === "links" ? el.id : "")] = 1;
-      var msg = el.name === "phone" && el.validity.customError ? "Enter a phone number with digits only, for example +254 712 345 678" : messageFor(el);
-      var field = el.closest("fieldset.checks") || el.closest(".field");
-      var id = "err-" + (el.name === "links" ? el.id : el.name);
-      var p = document.createElement("p");
-      p.className = "field-error"; p.id = id;
-      p.innerHTML = '<span class="sr-only">Error: </span>' + msg;
-      if (field) {
-        field.classList.add("has-error");
-        var anchor = field.querySelector("legend, label");
-        if (field.classList.contains("consent")) field.appendChild(p);
-        else if (anchor && anchor.nextSibling) anchor.parentNode.insertBefore(p, (field.querySelector(".hint") || anchor).nextSibling);
-        else field.appendChild(p);
+
+  function validationMessage(field) {
+    const value = field.value.trim();
+    if (field.name === "consent") return field.checked ? "" : "Agree to how we use your answers before submitting.";
+    if (field.type === "radio") return field.validity.valueMissing ? "Choose whether you can take part." : "";
+    if (field.required && !value) return field.dataset.missing + ".";
+    if (!value) return "";
+    if (field.name === "phone" && !/^\+?[0-9 ()-]{7,20}$/.test(value)) {
+      return "Enter a phone number with its country code, such as +254 712 345 678.";
+    }
+    if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
+      return "Enter an email address like name@example.com.";
+    }
+    if (field.type === "url" && (field.validity.typeMismatch || !/^https?:\/\/[^/]/i.test(value))) {
+      return labelFor(field) + " must be a full web link starting with https:// or http://.";
+    }
+    if (field.minLength > 0 && value.length < field.minLength) {
+      if (field === motivation) return "Write at least 40 characters about why you want to join.";
+      return labelFor(field) + " must be at least " + field.minLength + " characters.";
+    }
+    if (field.maxLength > 0 && value.length > field.maxLength) {
+      return labelFor(field) + " must be " + field.maxLength + " characters or fewer.";
+    }
+    return "";
+  }
+
+  function errorsFor(index) {
+    if (index === reviewIndex) {
+      const consent = form.elements.consent;
+      const message = validationMessage(consent);
+      return message ? [{ field: consent, targets: [consent], message }] : [];
+    }
+    const errors = [];
+    for (const group of fields[index]) {
+      for (const field of group) {
+        if (field.type === "checkbox" || (field.type === "radio" && field !== group[0])) continue;
+        const message = validationMessage(field);
+        if (message) errors.push({ field, targets: field.type === "radio" ? group : [field], message });
       }
-      var targets = el.type === "radio" ? form.querySelectorAll('[name="' + el.name + '"]') : [el];
-      [].forEach.call(targets, function (t) {
-        t.setAttribute("aria-invalid", "true");
-        var db = (t.getAttribute("aria-describedby") || "").split(" ").filter(Boolean);
-        if (db.indexOf(id) < 0) db.unshift(id);
-        t.setAttribute("aria-describedby", db.join(" "));
-      });
-      errors.push({ id: el.id || (targets[0] && targets[0].id), el: targets[0], msg: msg });
-    });
+    }
     return errors;
   }
-  function showStatus(kind, html) {
-    status.hidden = false;
-    status.className = "apply-status " + kind;
-    status.innerHTML = html;
-    status.focus();
-    status.scrollIntoView({ block: "center", behavior: "auto" });
-  }
+
   function showErrors(errors) {
-    var list = errors.map(function (e, i) { return '<li><a href="#" data-err="' + i + '">' + e.msg + "</a></li>"; }).join("");
-    showStatus("is-error", "<h2>There " + (errors.length === 1 ? "is a problem" : "are " + errors.length + " problems") + " with your application</h2><ul>" + list + "</ul>");
-    status.onclick = function (ev) {
-      var a = ev.target.closest("a[data-err]");
-      if (!a) return;
-      ev.preventDefault();
-      var el = errors[+a.dataset.err].el;
-      if (el) { el.focus(); el.scrollIntoView({ block: "center" }); }
-    };
+    const list = node("ul");
+    for (const { field, targets, message } of errors) {
+      const error = node("p", message);
+      error.id = field.id + "-error";
+      error.className = "field-error";
+      const group = field.closest(".field");
+      group.classList.add("has-error");
+      group.append(error);
+      for (const target of targets) {
+        target.setAttribute("aria-invalid", "true");
+        target.setAttribute("aria-describedby", [error.id, target.getAttribute("aria-describedby")].filter(Boolean).join(" "));
+        target.dataset.applyError = error.id;
+      }
+      const link = node("a", message);
+      link.href = "#" + field.id;
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        field.focus();
+      });
+      const item = node("li");
+      item.append(link);
+      list.append(item);
+    }
+    errorSummary.replaceChildren(node("h2", "Check your answers"), list);
+    errorSummary.hidden = false;
+    errorSummary.focus();
   }
 
-  /* ---------- submit ---------- */
-  function mailtoFallback(d) {
-    var lines = [
-      "Hackcessible Cohort 2027 application", "",
-      "Name: " + d.full_name, "Email: " + d.email, "Phone: " + d.phone, "Gender: " + (d.gender || "Prefer not to say"),
-      "Institution: " + d.institution, "Course: " + d.programme, "Year: " + d.year_of_study,
-      "Skills: " + (d.skills || []).join(", "), "Links: " + (d.links || []).join(" "), "", "Why: " + d.motivation, "",
-      "Experience: " + (d.experience || ""), "Availability: " + d.availability,
-      "Access needs: " + (d.access_needs || ""), "Heard from: " + (d.heard_from || "")
-    ];
-    return "mailto:" + EMAIL + "?subject=" + encodeURIComponent("Hackcessible Cohort 2027 application") + "&body=" + encodeURIComponent(lines.join("\n"));
-  }
-  var sending = false;
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (sending) return;
-    var errors = validate();
-    if (errors.length) return showErrors(errors);
-    var data = collect();
-    var btn = form.querySelector('button[type="submit"]');
-    sending = true;
-    btn.disabled = true;
-    btn.setAttribute("aria-busy", "true");
-    btn.dataset.label = btn.dataset.label || btn.textContent;
-    btn.textContent = "Sending…";
-    fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, status: r.status, body: b }; }); })
-      .then(function (res) {
-        if (res.ok) {
-          try { localStorage.removeItem(KEY); } catch (e) {}
-          form.hidden = true;
-          showStatus("is-success", "<h2>Application received. Thank you, " + escapeHtml(data.full_name.split(" ")[0]) + ".</h2><p>We have your application for Cohort 2027. We will be in touch at <strong>" + escapeHtml(data.email) + "</strong>. " + (res.body.duplicate ? "We already had an application from this email, so we kept your first one. Email " + EMAIL + " if you need to change it." : "Your reference is <strong>" + escapeHtml(res.body.reference || "") + "</strong>.") + "</p><p><a class=\"btn\" href=\"cohorts.html\">See what Cohort 2026 built →</a></p>");
-          return;
-        }
-        if (res.status === 400 && res.body.errors) {
-          return showStatus("is-error", "<h2>Please check your application</h2><ul>" + res.body.errors.map(function (m) { return "<li>" + escapeHtml(m) + "</li>"; }).join("") + "</ul>");
-        }
-        throw new Error("server");
-      })
-      .catch(function () {
-        showStatus("is-error", "<h2>We could not send your application just now</h2><p>Your answers are still saved on this device. Try again in a few minutes, or <a href=\"" + mailtoFallback(data).replace(/"/g, "&quot;") + "\">send them to us by email instead</a>.</p>");
-      })
-      .then(function () {
-        sending = false;
-        btn.disabled = false;
-        btn.removeAttribute("aria-busy");
-        btn.textContent = btn.dataset.label;
+  function renderReview() {
+    const cards = fields.map((groups, index) => {
+      const title = stages[index].querySelector("h2").textContent;
+      const card = node("section");
+      const heading = node("h3", title);
+      const edit = node("button", "Edit");
+      edit.type = "button";
+      edit.setAttribute("aria-label", "Edit " + title.toLowerCase());
+      edit.addEventListener("click", () => {
+        editing = true;
+        showStage(index);
       });
+      const row = node("div");
+      row.append(heading, edit);
+      const answers = node("dl");
+      for (const group of groups) {
+        const first = group[0];
+        let label = labelFor(first);
+        let value = fieldValue(group);
+        if (first.name === "skills") label = "Skills";
+        if (first.name === "links") label = "Links to your work";
+        if (Array.isArray(value)) value = value.filter((answer) => answer.trim()).join(first.name === "links" ? "\n" : ", ");
+        if (first.type === "radio") {
+          value = group.find((field) => field.checked)?.labels[0].textContent.trim() || "";
+        }
+        if (first.tagName === "SELECT") value = first.selectedOptions[0]?.textContent || "";
+        answers.append(node("dt", label), node("dd", value.trim() || "No answer"));
+      }
+      card.append(row, answers);
+      return card;
+    });
+    review.replaceChildren(...cards);
+  }
+
+  function showStage(index, focus = true) {
+    clearErrors();
+    status.hidden = true;
+    stageIndex = index;
+    stages.forEach((stage, i) => { stage.hidden = i !== index; });
+    const reviewing = index === reviewIndex;
+    if (reviewing) renderReview();
+    step.textContent = "Step " + (index + 1) + " of " + stages.length;
+    progress.value = index + 1;
+    required.hidden = reviewing;
+    back.hidden = index === 0 || editing;
+    next.hidden = reviewing;
+    next.textContent = editing ? "Save and return to review" : index === reviewIndex - 1 ? "Review answers" : "Continue";
+    submit.hidden = !reviewing;
+    if (focus) stages[index].querySelector("h2").focus();
+  }
+
+  function advance() {
+    clearErrors();
+    const errors = errorsFor(stageIndex);
+    if (errors.length) return showErrors(errors);
+    const index = editing ? reviewIndex : stageIndex + 1;
+    editing = false;
+    showStage(index);
+    dirty = true;
+    flushDraft();
+  }
+
+  function setSending(active) {
+    sending = active;
+    for (const control of [back, next, submit, saveOnDevice, clearDraft]) control.disabled = active;
+    stages[reviewIndex].inert = active;
+    submit.textContent = active ? "Sending application…" : "Submit application";
+    sendingNote.textContent = active ? "Sending application." : "";
+  }
+
+  function showResult(kind, heading, ...details) {
+    status.className = "apply-status " + kind;
+    status.replaceChildren(node("h2", heading), ...details);
+    status.hidden = false;
+    status.focus();
+  }
+
+  function showFailure(errors) {
+    const help = node("p", "Your answers are still in the form. Try submitting again, or email ");
+    help.append(contactLink(), " for help.");
+    if (errors) {
+      const list = node("ul");
+      for (const message of errors) list.append(node("li", message));
+      showResult("is-error", "Check your application", list, help);
+    } else {
+      showResult("is-error", "We could not confirm your submission", help);
+    }
+  }
+
+  async function sendApplication() {
+    const data = collect();
+    dirty = true;
+    flushDraft();
+    const localSnapshot = storedDraft("localStorage");
+    const sessionSnapshot = storedDraft("sessionStorage");
+    status.hidden = true;
+    setSending(true);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 35000);
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        signal: controller.signal
+      });
+      if (!/^application\/json\b/i.test(response.headers.get("Content-Type") || "")) throw new Error("Invalid response");
+      const body = await response.json();
+      if (response.status === 400 && Array.isArray(body?.errors) && body.errors.length && body.errors.every((item) => typeof item === "string")) {
+        if (form.isConnected) showFailure(body.errors);
+        return;
+      }
+
+      const reference = typeof body?.reference === "string" ? body.reference : "";
+      const duplicate = body?.duplicate === true;
+      const knownReference = /^HK27-[A-F0-9]{6}$/.test(reference);
+      if (!response.ok || body?.ok !== true || !(knownReference || (duplicate && reference === "already received"))) {
+        throw new Error("Application was not acknowledged");
+      }
+      submitted = true;
+      const localCleared = clearSubmittedDraft("localStorage", localSnapshot);
+      const sessionCleared = clearSubmittedDraft("sessionStorage", sessionSnapshot);
+      form.reset();
+      review.replaceChildren();
+      if (!form.isConnected) return;
+      form.hidden = true;
+      const message = node("p");
+      if (duplicate) message.append("We kept the application already submitted with this email. To make a change, email ", contactLink(), ".");
+      else message.append("Your reference is ", node("strong", reference), ". We’ll contact you by email.");
+      const details = [message];
+      if (!localCleared || !sessionCleared) details.push(node("p", "This browser could not remove a saved draft."));
+      showResult("is-success", duplicate ? "You’ve already applied" : "Application received", ...details);
+    } catch {
+      if (form.isConnected) showFailure();
+    } finally {
+      clearTimeout(timeout);
+      setSending(false);
+    }
+  }
+
+  restoreDraft();
+  syncInstitution();
+  paintCount();
+  showStage(stageIndex, false);
+  submit.disabled = false;
+  form.hidden = false;
+  document.getElementById("applyFallback").hidden = true;
+
+  for (const suggestion of suggestions) {
+    suggestion.addEventListener("click", () => {
+      institution.value = suggestion.value;
+      institution.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+  form.addEventListener("input", (event) => {
+    if (event.target === institution) syncInstitution();
+    if (event.target === motivation) paintCount();
+    if (!event.target.name || ["consent", "website"].includes(event.target.name)) return;
+    dirty = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushDraft, 200);
   });
-  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  form.addEventListener("change", (event) => {
+    if (event.target === saveOnDevice) {
+      const removing = !saveOnDevice.checked;
+      dirty = true;
+      flushDraft();
+      if (removing && !changeDraft("localStorage", null)) {
+        draftStatus.textContent = "This browser could not remove the saved draft.";
+      }
+    } else if (event.target.name && !["consent", "website"].includes(event.target.name)) {
+      if (event.target === institution) syncInstitution();
+      if (event.target === motivation) paintCount();
+      dirty = true;
+      flushDraft();
+    }
+  });
+  clearDraft.addEventListener("click", () => {
+    if (!window.confirm("Clear your draft and all answers in this form?")) return;
+    clearTimeout(saveTimer);
+    dirty = false;
+    const localCleared = changeDraft("localStorage", null);
+    const sessionCleared = changeDraft("sessionStorage", null);
+    form.reset();
+    saveOnDevice.checked = false;
+    editing = false;
+    syncInstitution();
+    paintCount();
+    review.replaceChildren();
+    showStage(0);
+    draftStatus.textContent = localCleared && sessionCleared
+      ? "Draft and answers cleared."
+      : "Answers cleared. This browser could not remove a stored draft.";
+  });
+  back.addEventListener("click", () => {
+    showStage(stageIndex - 1);
+    dirty = true;
+    flushDraft();
+  });
+  next.addEventListener("click", advance);
+  form.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing || stageIndex === reviewIndex || !event.target.matches("input:not([type=checkbox]):not([type=radio])")) return;
+    event.preventDefault();
+    if (!sending) advance();
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (sending || submitted) return;
+    if (stageIndex < reviewIndex) return advance();
+    clearErrors();
+    for (let index = 0; index <= reviewIndex; index += 1) {
+      const errors = errorsFor(index);
+      if (!errors.length) continue;
+      editing = index !== reviewIndex;
+      showStage(index, false);
+      return showErrors(errors);
+    }
+    sendApplication();
+  });
+
+  const lifecycle = new AbortController();
+  const options = { signal: lifecycle.signal };
+  window.addEventListener("pagehide", flushDraft, options);
+  window.addEventListener("popstate", flushDraft, options);
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("a[href]")) flushDraft();
+  }, { ...options, capture: true });
+  const observer = new MutationObserver(() => {
+    if (form.isConnected) return;
+    flushDraft();
+    lifecycle.abort();
+    observer.disconnect();
+  });
+  observer.observe(form.closest("main"), { childList: true });
 })();
