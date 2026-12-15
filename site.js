@@ -316,16 +316,21 @@ function initCohortToggle(){
 var controls=document.querySelectorAll("[data-case]"),panels=document.querySelectorAll(".case-panel");
 if(!controls.length||!panels.length)return;
 var switcher = document.querySelector(".case-switch");
+var stage = document.querySelector(".case-stage");
 function show(k,scroll,writeHash){
 panels.forEach(function(p){p.hidden=p.id!==k});
 controls.forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.case===k))});
 if(writeHash&&history.replaceState)history.replaceState(null,"","#"+k);
-if(scroll){var stage=document.querySelector(".case-stage");if(stage)stage.scrollIntoView({behavior:reduceMotion()?"auto":"smooth"})}
+if (scroll && stage) stage.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth" });
 }
 controls.forEach(function (button) {
   button.addEventListener("click", function () {
     var fromCard = button.classList.contains("project-card");
-    show(button.dataset.case, fromCard, true);
+    var activePanel = stage?.querySelector(".case-panel:not([hidden])");
+    var switchingBelowStart = !fromCard && switcher && activePanel &&
+      activePanel.id !== button.dataset.case &&
+      activePanel.getBoundingClientRect().top < switcher.getBoundingClientRect().bottom;
+    show(button.dataset.case, fromCard || switchingBelowStart, true);
     if (fromCard && switcher) {
       var active = switcher.querySelector('button[aria-pressed="true"]');
       if (active) active.focus({ preventScroll: true });
