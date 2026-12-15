@@ -28,16 +28,14 @@ The codebase stays compact, while design notes and implementation summaries live
 ## The "liquid glass" nav
 A floating, Apple-style pill fixed to the top of every page:
 - **Translucent glass** — `backdrop-filter: blur + saturate`, a top specular sheen, and a hairline highlight.
-- **Follows the device theme** — light or dark comes from `prefers-color-scheme` and updates live; there is no in-page toggle.
+- **Follows the device theme** — light or dark comes from `prefers-color-scheme` until a reader chooses a theme with the navbar toggle.
 - **Changes on scroll** — past the top, the pill tightens, gains opacity and lifts.
 - **Mobile** — collapses to a menu button; the links drop down as a second glass pill.
 
 ## Interactability & Transitions
-The site uses a **"Liquid Smooth"** motion system to elevate the user experience:
-- **SPA-Lite Navigation** — Intercepts link clicks in `site.js` to swap content via background fetch. The navigation bar and footer never reload, ensuring perfect stability.
-- **Vertical Glide Transitions** — Content enters and exits with a choreographed fade and slide (600ms, `cubic-bezier(0.4, 0, 0.2, 1)`).
-- **Sliding UI Indicators** — Physical pill backgrounds that physically slide between states in the main nav and case-study tabs.
-- **Enhanced Scroll UX** — Smooth scrolling for all internal anchors with a 100px offset for the floating navbar.
+Pages use standard browser navigation with a short cross-document view transition in supporting browsers. The route and scroll position are managed by the browser. Reduced-motion preferences turn off the transition.
+
+See the [Cohort 2027 launch notes](Design/2026-12-14-cohort-27-launch.md) for mailbox setup and launch checks. See the [Apps Script setup](google-apps-script/README.md) for application storage.
 
 ## Run
 No build step. Open `index.html` in a browser, or serve the folder:
