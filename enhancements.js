@@ -104,8 +104,7 @@
       if (a) move(a);
     });
     addEventListener("resize", rest);
-    requestAnimationFrame(rest);
-    setTimeout(rest, 400);
+    rest();
   }
   navIndicator();
 
@@ -118,22 +117,6 @@
     card.style.setProperty("--mx", (e.clientX - r.left) + "px");
     card.style.setProperty("--my", (e.clientY - r.top) + "px");
   }, { passive: true });
-
-  /* ---------------- lazy image fade-in ---------------- */
-  document.addEventListener("load", function (e) {
-    var t = e.target;
-    if (t && t.tagName === "IMG" && t.classList.contains("lz")) t.classList.add("ready");
-  }, true);
-  function markLazy() {
-    document.querySelectorAll(".moments img,.surface-grid img,.person-card img").forEach(function (img) {
-      if (img.dataset.lzBound) return;
-      img.dataset.lzBound = "1";
-      if (img.complete) return;
-      img.classList.add("lz");
-      img.addEventListener("load", function () { img.classList.add("ready"); });
-      img.addEventListener("error", function () { img.classList.add("ready"); });
-    });
-  }
 
   /* ---------------- moments lightbox ---------------- */
   var lbImg = lightbox.querySelector("img");
@@ -259,7 +242,6 @@
   cmdk.addEventListener("click", function (e) { if (e.target === cmdk) closeCmd(); });
 
   addEventListener("keydown", function (e) {
-    if (document.querySelector(".film-dialog[open]")) return;
     var k = e.key.toLowerCase();
     if ((e.metaKey || e.ctrlKey) && k === "k" && !lightbox.classList.contains("open")) {
       e.preventDefault();
@@ -302,5 +284,4 @@
     if (e.target && e.target.id === "interestForm") say("Opening your email with the details filled in");
   });
 
-  markLazy();
 })();

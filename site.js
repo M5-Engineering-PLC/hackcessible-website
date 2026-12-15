@@ -6,7 +6,7 @@ var nav=[["index.html","Home"],["cohorts.html","Cohorts"],["people.html","People
 var themeButton = '<button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="'+(root.dataset.theme==="dark")+'"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2m20 0h-2M5 5l2 2m10 10 2 2M5 19l2-2M19 5l-2 2"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 1 1-11-11 7 7 0 0 0 11 11z"/></svg></button>';
 var applyLink = '<a class="apply-cta nav-apply" href="/apply.html"'+(path==="apply.html"?' aria-current="page"':'')+'>Apply <span aria-hidden="true">↗</span></a>';
 var mount = document.getElementById("site-nav");
-if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/index.html" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div><div class="nav-spacer"></div>';
+if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/index.html" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div>';
 var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a></div><div><strong>Contact</strong><a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
 /* Footer social links. Each opens in a new tab, which screen readers are told about;
    icons are decorative so the visible name is the accessible name. */
@@ -56,55 +56,14 @@ if (navShell) {
   }
 }
 
-function initFilm() {
-  var opener = document.querySelector(".launch-film-link");
-  var dialog = document.getElementById("programme-film");
-  if (!opener || !dialog || typeof dialog.showModal !== "function") return;
-  var video = dialog.querySelector("video");
-  var startedOutside;
-  opener.addEventListener("click", function (event) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    dialog.showModal();
-    video.currentTime = 0;
-    video.play().catch(function () {});
-  });
-  dialog.addEventListener("pointerdown", function (event) {
-    startedOutside = event.target === dialog && outsideDialog(event);
-  });
-  dialog.addEventListener("click", function (event) {
-    if (startedOutside && event.target === dialog && outsideDialog(event)) dialog.close();
-    startedOutside = false;
-  });
-  dialog.addEventListener("close", function () {
-    video.pause();
-    opener.focus({ preventScroll: true });
-  });
-  function outsideDialog(event) {
-    var rect = dialog.getBoundingClientRect();
-    return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
-  }
-}
-initFilm();
-
 /* Cohort 2026 Case Study Toggle */
 function initCohortToggle(){
 var controls=document.querySelectorAll("[data-case]"),panels=document.querySelectorAll(".case-panel");
 if(!controls.length||!panels.length)return;
-var ci=document.getElementById("caseSwitchIndicator");
-var switcher = ci && ci.parentElement;
-function syncCi() {
-  if (!switcher) return;
-  var active = switcher.querySelector('button[aria-pressed="true"]');
-  if (!active) return;
-  ci.style.width = active.offsetWidth + "px";
-  ci.style.transform = "translateX(" + active.offsetLeft + "px)";
-  switcher.classList.add("has-indicator");
-}
+var switcher = document.querySelector(".case-switch");
 function show(k,scroll,writeHash){
 panels.forEach(function(p){p.hidden=p.id!==k});
 controls.forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.case===k))});
-syncCi();
 if(writeHash&&history.replaceState)history.replaceState(null,"","#"+k);
 if(scroll){var stage=document.querySelector(".case-stage");if(stage)stage.scrollIntoView({behavior:reduce?"auto":"smooth"})}
 }
@@ -120,37 +79,38 @@ controls.forEach(function (button) {
 });
 addEventListener("hashchange", function () {
   var key = location.hash.slice(1);
-  if (key === "sawa" || key === "timekeeper") show(key, false, false);
+  if (key !== "sawa" && key !== "timekeeper") return;
+  show(key, false, false);
+  document.getElementById(key).scrollIntoView();
 });
 var h=(location.hash||"").slice(1);
 show(h==="sawa"?"sawa":"timekeeper",false,false);
-requestAnimationFrame(syncCi);
-if (switcher && "ResizeObserver" in window) new ResizeObserver(syncCi).observe(switcher);
 }
 initCohortToggle();
 
 /* Contact Sponsor / Student Interest Toggle */
 function initContactToggle(){
 var buttons=document.querySelectorAll(".contact-switch button"),
-panels={sponsor:document.getElementById("sponsor"),interest:document.getElementById("interest")},
-panelWrap=document.querySelector(".contact-panels");
+panels={sponsor:document.getElementById("sponsor"),interest:document.getElementById("interest")};
 if(!buttons.length||!panels.sponsor||!panels.interest)return;
-var switchTimer;
-function show(mode, animate){
-clearTimeout(switchTimer);
-var apply=function(){
-Object.keys(panels).forEach(function(k){if(panels[k])panels[k].hidden=(k!==mode)});
-buttons.forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.mode===mode))});
-if(animate&&history.replaceState&&location.hash!=="#"+mode)history.replaceState(null,"","#"+mode);
-if(panelWrap)requestAnimationFrame(function(){panelWrap.classList.remove("is-switching")});
-};
-if(reduce||!animate||!panelWrap){apply();return}
-panelWrap.classList.add("is-switching");
-switchTimer=setTimeout(apply,160);
+function show(mode){
+  Object.keys(panels).forEach(function(key){panels[key].hidden=key!==mode});
+  buttons.forEach(function(button){button.setAttribute("aria-pressed",String(button.dataset.mode===mode))});
 }
-buttons.forEach(function(b){b.onclick=function(){show(b.dataset.mode,true)}});
-var hash=(location.hash||"").replace("#","");
-show(panels[hash]?hash:"sponsor");
+buttons.forEach(function(button){
+  button.onclick=function(){
+    var mode=button.dataset.mode;
+    show(mode);
+    if(location.hash!=="#"+mode)history.replaceState(null,"","#"+mode);
+  };
+});
+show(location.hash==="#interest"?"interest":"sponsor");
+addEventListener("hashchange",function(){
+  if(location.hash!=="#interest"&&location.hash!=="#sponsor")return;
+  var mode=location.hash.slice(1);
+  show(mode);
+  panels[mode].scrollIntoView();
+});
 
 var form=document.getElementById("interestForm");
 if(form&&!form.dataset.bound){
@@ -205,12 +165,11 @@ function fill(card){var p=people[+card.dataset.i];if(!p)return;if(img){img.src=e
    room under the floating nav, below otherwise, and always inside the viewport. */
 function place(card){var r=card.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight,gap=14,edge=12,navFloor=96;
 var cx=Math.min(Math.max(r.left+r.width/2,edge+pw/2),innerWidth-edge-pw/2);
-pop.style.left=cx+"px";
 var below=false,top=r.top-ph-gap;
 if(top<navFloor){below=true;top=r.bottom+gap}
 if(below&&top+ph>innerHeight-edge)top=Math.min(Math.max(navFloor,r.top+gap),Math.max(navFloor,innerHeight-ph-edge));
 pop.classList.toggle("below",below);
-pop.style.top=top+"px"}
+pop.style.translate=cx+"px "+top+"px"}
 function show(card){fill(card);track.classList.add("paused");pop.classList.add("show");pop.setAttribute("aria-hidden","false");current=card;place(card)}
 function close(){if(raf){cancelAnimationFrame(raf);raf=0}track.classList.remove("paused");pop.classList.remove("show");pop.setAttribute("aria-hidden","true");current=null}
 /* The track runs on the compositor, so it keeps sliding for a beat after the

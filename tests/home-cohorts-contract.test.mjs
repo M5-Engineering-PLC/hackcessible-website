@@ -5,6 +5,13 @@ import test from 'node:test';
 const root = new URL('..', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 
+test('home leads with the full cohort photo, application and verified figures', async () => {
+  const home = await read('index.html');
+  assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*href="apply\.html">Apply for Cohort 2027/);
+  assert.doesNotMatch(home, /<video|\.mp4|programme-film/);
+  assert.deepEqual([...home.matchAll(/<dd>(\d+)<\/dd>/g)].map(match => match[1]), ['30', '5', '10', '3']);
+});
+
 test('homepage Explore uses three compact, distinctly coloured cards on one row', async () => {
   const [home, baseStyles, experienceStyles] = await Promise.all([read('index.html'), read('styles.css'), read('experience-updates.css')]);
   const styles = baseStyles + experienceStyles;
@@ -88,5 +95,6 @@ test('motion leaves route history to the browser and honors reduced motion', asy
   assert.doesNotMatch(home, /id="intro"/);
   assert.doesNotMatch(js, /popstate|history\.pushState|addEventListener\("wheel"/);
   assert.match(js, /navShell\.classList\.toggle\("scrolled"/);
-  assert.match(styles, /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{ navigation: auto; \}/);
+  assert.doesNotMatch(styles, /@view-transition|::view-transition|launch-arrive/);
+  assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)[^@]+theme-toggle svg/);
 });

@@ -6,11 +6,7 @@ The homepage leads with the application, the Nairobi dates and eligibility. The 
 
 Applicants complete four short sections, review and edit their answers, then confirm consent and submit. The university buttons fill the same field that accepts any institution. The browser supports standard contact autofill. A temporary draft keeps ordinary answers in the current tab. Applicants can explicitly save their full draft in the same browser and can clear it at any time. The form sends data to the existing endpoint only on submission.
 
-The layout uses the clear campaign hierarchy of [Fine Acts](https://www.awwwards.com/sites/fine-acts), preparation guidance from the [Common App](https://www.commonapp.org/apply/first-year-students/) and a review step informed by the [GOV.UK Design System](https://design-system.service.gov.uk/patterns/check-answers/). The short heading entrance draws on the staggered entrance in [Lusion v3](https://www.awwwards.com/sites/lusion-v3). Browser navigation owns route changes and history, with a brief crossfade where supported and a stable page under reduced motion.
-
-## Film
-
-Both original promo cuts remain under `assets/video/`. The homepage uses a 31-second programme excerpt from V2 with a light exposure, contrast and saturation adjustment. It omits the logistical segment, which describes a different team count from the current plan. The complete application information stays in text. The portrait film loads when a visitor opens the player. Its source audio, captions and a readable transcript are available, and closing the player returns the visitor to the film link.
+The layout uses the clear campaign hierarchy of [Fine Acts](https://www.awwwards.com/sites/fine-acts), preparation guidance from the [Common App](https://www.commonapp.org/apply/first-year-students/) and a review step informed by the [GOV.UK Design System](https://design-system.service.gov.uk/patterns/check-answers/). The browser handles navigation and history without a page transition. The original promo cuts remain in `assets/video/` for reference only.
 
 ## Mailbox and search
 

@@ -16,7 +16,7 @@ test('site-wide routes and contact address stay canonical', async () => {
 test('reported typography, light theme and footer hover fixes are present', async () => {
   const [home, styles] = await Promise.all([read('index.html'), read('enhancements.css')]);
   assert.match(home, /<div class="word-band"[^>]*><span>Listen<\/span><span>Co-design<\/span><span>Prototype<\/span><span>Learn<\/span>/);
-  assert.match(styles, /:root\{--paper:#f2f3f7/);
+  assert.match(styles, /:root\{--paper:#f7f1e8/);
   assert.match(styles, /\.what-we-do h2,\.page-head h1\{letter-spacing:-\.04em\}/);
   assert.match(styles, /\.foot a\{text-decoration:none\}/);
   assert.match(styles, /@media\(max-width:760px\)\{[\s\S]*?\.word-band\{grid-template-columns:1fr/);

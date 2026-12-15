@@ -1,4 +1,3 @@
-/* Re-run when the site router inserts a fresh application form. */
 (() => {
   const form = document.getElementById("applyForm");
   if (!form || form.dataset.bound) return;
@@ -19,6 +18,8 @@
   const saveOnDevice = document.getElementById("applySave");
   const draftStatus = document.getElementById("applyDraftStatus");
   const clearDraft = document.getElementById("applyClear");
+  const phone = form.elements.phone;
+  const prefix = document.getElementById("ap-prefix");
   const institution = form.elements.institution;
   const suggestions = [...form.querySelectorAll(".apply-suggestions button")];
   const motivation = form.elements.motivation;
@@ -54,10 +55,22 @@
       || field.name;
   }
 
+  function syncPhone() {
+    const national = phone.value.replace(/^\s*\+?254[ -]*/, "").replace(/^0(?=[17])/, "");
+    if (national !== phone.value) phone.value = national;
+    prefix.hidden = national.trimStart().startsWith("+");
+  }
+
+  function phoneNumber() {
+    const digits = phone.value.replace(/[ ()-]/g, "");
+    if (!digits || digits.startsWith("+")) return digits;
+    return "+254" + digits.replace(/^0/, "");
+  }
+
   function collect() {
     const result = { skills: [], links: [] };
     for (const [name, input] of new FormData(form)) {
-      const value = input.trim();
+      const value = name === "phone" ? phoneNumber() : input.trim();
       if (name === "skills" || name === "links") {
         if (value) result[name].push(value);
       } else {
@@ -72,6 +85,7 @@
     if (first.name === "skills") return group.filter((field) => field.checked).map((field) => field.value);
     if (first.name === "links") return group.map((field) => field.value);
     if (first.type === "radio") return group.find((field) => field.checked)?.value || "";
+    if (first === phone) return phoneNumber();
     return first.value;
   }
 
@@ -175,6 +189,8 @@
       draftStatus.textContent = localAnswers ? "Draft restored from this browser." : "Temporary draft restored from this tab.";
     } else if (local) {
       fillDraft(local);
+      syncPhone();
+      saveOnDevice.closest("details").open = true;
       const copied = changeDraft("sessionStorage", draftRecord(false));
       const removed = copied && changeDraft("localStorage", null);
       draftStatus.textContent = removed
@@ -205,20 +221,20 @@
       field.removeAttribute("aria-invalid");
       delete field.dataset.applyError;
     }
-    for (const message of form.querySelectorAll(".field-error")) message.remove();
+    for (const message of form.querySelectorAll(".field .field-error")) message.remove();
     for (const field of form.querySelectorAll(".has-error")) field.classList.remove("has-error");
     errorSummary.hidden = true;
     errorSummary.replaceChildren();
   }
 
   function validationMessage(field) {
-    const value = field.value.trim();
+    const value = field === phone ? phoneNumber() : field.value.trim();
     if (field.name === "consent") return field.checked ? "" : "Agree to how we use your answers before submitting.";
     if (field.type === "radio") return field.validity.valueMissing ? "Choose whether you can take part." : "";
     if (field.required && !value) return field.dataset.missing + ".";
     if (!value) return "";
-    if (field.name === "phone" && !/^\+?[0-9 ()-]{7,20}$/.test(value)) {
-      return "Enter a phone number with its country code, such as +254 712 345 678.";
+    if (field === phone && !/^\+(?:254[17]\d{8}|(?!254)[1-9]\d{6,14})$/.test(value)) {
+      return "Enter a mobile number, for example 0712 345 678.";
     }
     if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
       return "Enter an email address like name@example.com.";
@@ -254,7 +270,6 @@
   }
 
   function showErrors(errors) {
-    const list = node("ul");
     for (const { field, targets, message } of errors) {
       const error = node("p", message);
       error.id = field.id + "-error";
@@ -267,19 +282,12 @@
         target.setAttribute("aria-describedby", [error.id, target.getAttribute("aria-describedby")].filter(Boolean).join(" "));
         target.dataset.applyError = error.id;
       }
-      const link = node("a", message);
-      link.href = "#" + field.id;
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        field.focus();
-      });
-      const item = node("li");
-      item.append(link);
-      list.append(item);
     }
-    errorSummary.replaceChildren(node("h2", "Check your answers"), list);
+    required.hidden = true;
+    errorSummary.textContent = errors.length === 1 ? "Check the highlighted answer." : "Check the " + errors.length + " highlighted answers.";
     errorSummary.hidden = false;
-    errorSummary.focus();
+    errorSummary.focus({ preventScroll: true });
+    step.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   function renderReview() {
@@ -328,9 +336,12 @@
     required.hidden = reviewing;
     back.hidden = index === 0 || editing;
     next.hidden = reviewing;
-    next.textContent = editing ? "Save and return to review" : index === reviewIndex - 1 ? "Review answers" : "Continue";
+    next.textContent = editing ? "Save changes" : index === reviewIndex - 1 ? "Review answers" : "Continue";
     submit.hidden = !reviewing;
-    if (focus) stages[index].querySelector("h2").focus();
+    if (focus) {
+      stages[index].querySelector("h2").focus({ preventScroll: true });
+      step.scrollIntoView({ block: "start", behavior: "instant" });
+    }
   }
 
   function advance() {
@@ -348,7 +359,7 @@
     sending = active;
     for (const control of [back, next, submit, saveOnDevice, clearDraft]) control.disabled = active;
     stages[reviewIndex].inert = active;
-    submit.textContent = active ? "Sending application…" : "Submit application";
+    submit.textContent = active ? "Sending…" : "Submit application";
     sendingNote.textContent = active ? "Sending application." : "";
   }
 
@@ -356,7 +367,8 @@
     status.className = "apply-status " + kind;
     status.replaceChildren(node("h2", heading), ...details);
     status.hidden = false;
-    status.focus();
+    status.focus({ preventScroll: true });
+    status.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   function showFailure(errors) {
@@ -423,12 +435,13 @@
   }
 
   restoreDraft();
+  syncPhone();
+  if (saveOnDevice.checked) saveOnDevice.closest("details").open = true;
   syncInstitution();
   paintCount();
   showStage(stageIndex, false);
   submit.disabled = false;
-  form.hidden = false;
-  document.getElementById("applyFallback").hidden = true;
+  form.inert = false;
 
   for (const suggestion of suggestions) {
     suggestion.addEventListener("click", () => {
@@ -437,6 +450,7 @@
     });
   }
   form.addEventListener("input", (event) => {
+    if (event.target === phone) syncPhone();
     if (event.target === institution) syncInstitution();
     if (event.target === motivation) paintCount();
     if (!event.target.name || ["consent", "website"].includes(event.target.name)) return;
@@ -466,6 +480,7 @@
     const localCleared = changeDraft("localStorage", null);
     const sessionCleared = changeDraft("sessionStorage", null);
     form.reset();
+    syncPhone();
     saveOnDevice.checked = false;
     editing = false;
     syncInstitution();

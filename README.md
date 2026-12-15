@@ -5,7 +5,7 @@ A multi-page public showcase for **Hackcessible**, a clinical-engineering progra
 ## Pages
 | File | Purpose |
 |---|---|
-| `index.html` | Home. Cohort 2027 application links, programme facts and film. |
+| `index.html` | Home. Cohort 2027 application links, programme facts and 2026 projects. |
 | `apply.html` | Cohort 2027 application with a browser draft and review step. |
 | `cohorts.html` | The TimeKeeper and Sawa case studies and the 2026 photo gallery. |
 | `people.html` | Programme organisers and partner institutions. |

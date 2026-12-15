@@ -1,10 +1,10 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Apply for Cohort 2027 | Hackcessible Kenya</title><meta name="description" content="Apply to join Hackcessible Cohort 2027 in Nairobi: ten weeks, 25 January to 2 April 2027, building assistive technology with people with disabilities."><meta name="theme-color" content="#f2f3f7"><link rel="canonical" href="https://www.hackcessible.co.ke/apply"><meta property="og:type" content="website"><meta property="og:site_name" content="Hackcessible Kenya"><meta property="og:title" content="Apply for Cohort 2027 | Hackcessible Kenya"><meta property="og:description" content="Ten weeks in Nairobi, building assistive technology with people with disabilities. Students from every discipline welcome."><meta property="og:url" content="https://www.hackcessible.co.ke/apply"><meta property="og:image" content="https://www.hackcessible.co.ke/images/site/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Hackcessible Cohort 2026 students and organisers together"><meta name="twitter:card" content="summary_large_image">
-<script src="/theme.js?v=20261214b"></script><link rel="icon" type="image/svg+xml" href="favicon.svg?v=20260803b"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="preload" href="fonts/PlusJakartaSans-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="styles.css?v=20261214b">
+<title>Apply for Cohort 2027 | Hackcessible Kenya</title><meta name="description" content="Apply to join Hackcessible Cohort 2027 in Nairobi: ten weeks, 25 January to 2 April 2027, building assistive technology with people with disabilities."><meta name="theme-color" content="#f7f1e8"><link rel="canonical" href="https://www.hackcessible.co.ke/apply"><meta property="og:type" content="website"><meta property="og:site_name" content="Hackcessible Kenya"><meta property="og:title" content="Apply for Cohort 2027 | Hackcessible Kenya"><meta property="og:description" content="Ten weeks in Nairobi, building assistive technology with people with disabilities. Students from every discipline welcome."><meta property="og:url" content="https://www.hackcessible.co.ke/apply"><meta property="og:image" content="https://www.hackcessible.co.ke/images/site/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Hackcessible Cohort 2026 students and organisers together"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/site.js?v=20261215" as="script"><link rel="preload" href="/apply-form.js?v=20261215" as="script"><script src="/theme.js?v=20261215"></script><link rel="icon" type="image/svg+xml" href="favicon.svg?v=20260803b"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preload" href="fonts/PlusJakartaSans-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="styles.css?v=20261215">
   <link rel="stylesheet" href="experience-updates.css?v=20261214">
-  <link rel="stylesheet" href="enhancements.css?v=20261214b">
-  <link rel="stylesheet" href="apply.css?v=20261214b">
+  <link rel="stylesheet" href="enhancements.css?v=20261215">
+  <link rel="stylesheet" href="apply.css?v=20261215">
   <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"EducationEvent","name":"Hackcessible Kenya Cohort 2027","description":"Ten weeks of co-designing assistive technology with people with disabilities, for students from any discipline.","startDate":"2027-01-25","endDate":"2027-04-02","eventAttendanceMode":"https://schema.org/MixedEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled","location":{"@type":"Place","name":"Centre for Innovation in Medical Education, Aga Khan University","address":{"@type":"PostalAddress","addressLocality":"Nairobi","addressCountry":"KE"}},"organizer":{"@type":"Organization","name":"Hackcessible Kenya","url":"https://www.hackcessible.co.ke/"},"url":"https://www.hackcessible.co.ke/apply","image":"https://www.hackcessible.co.ke/images/site/og.jpg"}</script>
 </head>
 <body id="top"><div id="site-nav"></div><main id="main">
@@ -17,26 +17,33 @@
     <div><dt>Dates</dt><dd>25 January to 2 April 2027</dd></div>
     <div><dt>Where</dt><dd>AKU CIME and Kenyatta University, Nairobi</dd></div>
   </dl>
-  <p class="apply-note">The application takes about 10 minutes. You do not need an account.</p>
+  <p class="apply-note">About 10 minutes. No account needed.</p>
 </header>
 
 <section class="wrap apply-section" aria-label="Cohort 2027 application">
-  <p class="apply-fallback" id="applyFallback">The online form needs JavaScript. If the form does not load, email <a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a> for help applying.</p>
+  <noscript><p class="apply-fallback" id="applyFallback">The online form needs JavaScript. If the form does not load, email <a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a> for help applying.</p></noscript>
   <div class="apply-status" id="applyStatus" tabindex="-1" hidden></div>
 
-  <form id="applyForm" class="apply-form" method="post" action="/api/apply" novalidate autocomplete="on" hidden>
+  <form id="applyForm" class="apply-form" method="post" action="/api/apply" novalidate autocomplete="on" inert>
     <div class="apply-progress">
       <p id="applyStep">Step 1 of 5</p>
       <progress max="5" value="1" aria-label="Application progress"></progress>
     </div>
     <p class="apply-required">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
-    <div class="apply-status is-error" id="applyErrors" tabindex="-1" hidden></div>
+    <div class="field-error" id="applyErrors" tabindex="-1" hidden></div>
 
-    <section class="apply-stage" data-stage hidden>
+    <section class="apply-stage" data-stage>
       <h2 tabindex="-1" aria-describedby="applyStep">About you</h2>
       <div class="field"><label for="ap-name">Full name <span aria-hidden="true">*</span></label><input id="ap-name" data-missing="Enter your full name" name="full_name" required autocomplete="name" minlength="2" maxlength="120"></div>
       <div class="field"><label for="ap-email">Email <span aria-hidden="true">*</span></label><input id="ap-email" data-missing="Enter your email address" name="email" type="email" required autocomplete="email" maxlength="200" inputmode="email"></div>
-      <div class="field"><label for="ap-phone">Phone or WhatsApp <span aria-hidden="true">*</span></label><p class="hint" id="ap-phone-hint">Include the country code, for example +254 712 345 678.</p><input id="ap-phone" data-missing="Enter your phone or WhatsApp number" name="phone" type="tel" required autocomplete="tel" maxlength="30" aria-describedby="ap-phone-hint"></div>
+      <div class="field">
+        <label for="ap-phone">Phone <span aria-hidden="true">*</span></label>
+        <div class="apply-phone">
+          <span id="ap-prefix">+254</span>
+          <input id="ap-phone" data-missing="Enter your phone number" name="phone" type="tel" required autocomplete="tel" maxlength="30" aria-describedby="ap-prefix ap-phone-hint">
+        </div>
+        <p class="hint" id="ap-phone-hint">Example: 0712 345 678</p>
+      </div>
       <div class="field"><label for="ap-gender">Gender (optional)</label><p class="hint" id="ap-gender-hint">We ask only to keep our commitment that at least half of places go to young women.</p>
         <select id="ap-gender" name="gender" data-private autocomplete="off" aria-describedby="ap-gender-hint"><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Non-binary</option><option value="self-described">I describe myself another way</option></select></div>
     </section>
@@ -101,22 +108,23 @@
     <div class="hp" aria-hidden="true"><label for="ap-website">Leave this empty</label><input id="ap-website" name="website" tabindex="-1" autocomplete="off"></div>
 
     <div class="apply-actions">
-      <button class="btn" type="button" id="applyBack">Back</button>
+      <button class="btn" type="button" id="applyBack" hidden>Back</button>
       <button class="btn dark" type="button" id="applyNext">Continue</button>
       <button class="btn dark" type="submit" id="applySubmit" disabled hidden>Submit application</button>
     </div>
     <p id="applySending" class="sr-only" role="status"></p>
 
-    <div class="apply-draft">
+    <details class="apply-draft">
+      <summary>Draft options</summary>
       <label class="apply-save" for="applySave"><input type="checkbox" id="applySave" autocomplete="off" aria-describedby="applyDraftHint"> Save my draft on this device</label>
-      <p class="hint" id="applyDraftHint">Save to finish later in this browser. Keep this off on a shared device. Saving includes your optional private answers. With saving off, a temporary draft in this tab leaves out gender, experience and adjustments.</p>
+      <p class="hint" id="applyDraftHint">Saving includes private answers. Leave this off on a shared device. Temporary drafts in this tab exclude gender, experience and adjustments.</p>
       <p class="hint" id="applyDraftStatus" role="status"></p>
       <button type="button" class="apply-clear" id="applyClear">Clear draft and answers</button>
-    </div>
+    </details>
   </form>
 
   <p class="apply-alt">Need help applying or want to co-design with a team? Email <a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a>.</p>
 </section>
 </div>
-<script src="apply-form.js?v=20261214b"></script>
-</main><div id="site-footer"></div><script src="site.js?v=20261214b"></script><script src="enhancements.js?v=20261214b"></script></body></html>
+<script src="apply-form.js?v=20261215"></script>
+</main><div id="site-footer"></div><script src="site.js?v=20261215"></script><script src="enhancements.js?v=20261215"></script></body></html>

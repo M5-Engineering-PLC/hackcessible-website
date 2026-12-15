@@ -10,7 +10,7 @@
     var button = document.querySelector(".theme-toggle");
     if (button) button.setAttribute("aria-pressed", String(dark));
     var tint = document.querySelector('meta[name="theme-color"]');
-    if (tint) tint.content = dark ? "#0b0f19" : "#f2f3f7";
+    if (tint) tint.content = dark ? "#0b0f19" : "#f7f1e8";
   }
 
   sync();
@@ -27,7 +27,7 @@
   document.addEventListener("click", function (event) {
     if (!event.target.closest(".theme-toggle")) return;
     preference = root.dataset.theme === "dark" ? "light" : "dark";
-    try { localStorage.setItem("hk-theme", preference); } catch (error) {}
     sync();
+    try { localStorage.setItem("hk-theme", preference); } catch (error) {}
   });
 })();
