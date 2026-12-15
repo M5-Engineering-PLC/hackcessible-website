@@ -95,7 +95,10 @@ test('motion leaves route history to the browser and honors reduced motion', asy
   assert.match(js, /class="brand" href="\/"/);
   assert.doesNotMatch(js, /hkRouteVeil|splitAndObserve|location\.assign|setTimeout/);
   assert.doesNotMatch(styles, /data-veil|word-in/);
-  assert.match(styles, /data-entrance="heading"[^{}]+#main h1\s*\{\s*animation: heading-in/);
+  assert.match(styles, /@view-transition\{navigation:auto\}/);
+  assert.match(styles, /::view-transition-new\(root\)\{animation:page-arrive 240ms ease-out both\}/);
+  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)\{@view-transition\{navigation:none\}\}/);
+  assert.doesNotMatch(styles, /heading-in|data-entrance="heading"/);
   assert.match(home, /class="home-opening" hidden aria-hidden="true"/);
   assert.match(styles, /animation: brand-drop/);
   assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)[^@]+theme-toggle svg/);

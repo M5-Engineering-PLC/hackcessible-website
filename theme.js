@@ -42,26 +42,16 @@
   }
 
   function startEntrance() {
-    const type = performance.getEntriesByType("navigation")[0]?.type;
-    const activation = window.navigation?.activation?.navigationType;
-    if (type !== "navigate" || activation === "traverse" || activation === "reload" || location.hash) return;
     if (reduceMotion() || !matchMedia("(min-width: 761px) and (hover: hover) and (pointer: fine)").matches) return;
-
-    if (/^\/(people|contact|apply|cohorts)(?:\.html|\/)?$/.test(location.pathname)) {
-      root.dataset.entrance = "heading";
-    } else if (location.pathname === "/" || location.pathname === "/index.html") {
-      try {
-        if (document.referrer && new URL(document.referrer).origin === location.origin) return;
-        if (sessionStorage.getItem("hk-home-opened")) return;
-        sessionStorage.setItem("hk-home-opened", "1");
-        root.dataset.entrance = "home";
-      } catch { return; }
+    // Home always opens with the hero drop, reloads included.
+    if (location.pathname === "/" || location.pathname === "/index.html") {
+      root.dataset.entrance = "home";
     } else return;
 
     addEventListener("pagehide", clearEntrance, { once: true });
     for (const event of ["animationend", "animationcancel"]) {
       document.addEventListener(event, ({ animationName }) => {
-        if (animationName === "heading-in" || animationName === "hero-drop") clearEntrance();
+        if (animationName === "hero-drop") clearEntrance();
       });
     }
   }

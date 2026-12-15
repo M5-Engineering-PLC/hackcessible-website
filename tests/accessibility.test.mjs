@@ -84,10 +84,10 @@ test("bad settings cannot override the system motion preference", () => {
 
 
 
-test("only destination headings enter and history restores stay still", () => {
+test("destination pages use browser transitions and history restores stay still", () => {
   for (const pathname of ["/people", "/contact", "/apply", "/cohorts"]) {
     const page = openPage(null, false, { pathname, referrer: origin });
-    assert.equal(page.root.dataset.entrance, "heading");
+    assert.equal(page.root.dataset.entrance, undefined);
     page.fire("pagehide", { persisted: true });
     page.fire("pageshow", { persisted: true });
     assert.equal(page.root.dataset.entrance, undefined);
@@ -95,30 +95,30 @@ test("only destination headings enter and history restores stay still", () => {
   assert.equal(openPage(null, false, { pathname: "/accessibility" }).root.dataset.entrance, undefined);
 });
 
-test("home opens once per session on direct or external entry", () => {
+test("home plays the hero drop on every desktop load, reloads included", () => {
   const page = openPage(null, false, { referrer: "https://example.org/" });
   assert.equal(page.root.dataset.entrance, "home");
   page.send("animationend", { animationName: "hero-drop" });
   assert.equal(page.root.dataset.entrance, undefined);
-  for (const options of [{ session: page.session }, { referrer: origin + "/apply" }, { blocked: true }]) {
-    assert.equal(openPage(null, false, options).root.dataset.entrance, undefined);
+  for (const options of [{ session: page.session }, { referrer: origin + "/apply" }, { navigationType: "reload" }, { activation: "traverse" }]) {
+    assert.equal(openPage(null, false, options).root.dataset.entrance, "home");
   }
 });
 
 test("mobile, history and motion preferences skip both entrances", () => {
   for (const pathname of ["/", "/apply"]) {
-    for (const options of [{ desktop: false }, { desktop: false, touch: true }, { navigationType: "back_forward" },
-      { activation: "traverse" }, { navigationType: "reload" }, { pathname: pathname + "#main" }]) {
+    const history = pathname === "/" ? [] : [{ navigationType: "back_forward" }, { activation: "traverse" }, { navigationType: "reload" }, { pathname: pathname + "#main" }];
+    for (const options of [{ desktop: false }, { desktop: false, touch: true }, ...history]) {
       assert.equal(openPage(null, false, { pathname, ...options }).root.dataset.entrance, undefined);
     }
-    assert.equal(openPage(null, false, { pathname, touch: true }).root.dataset.entrance, pathname === "/" ? "home" : "heading");
+    assert.equal(openPage(null, false, { pathname, touch: true }).root.dataset.entrance, pathname === "/" ? "home" : undefined);
     assert.equal(openPage(null, true, { pathname }).root.dataset.entrance, undefined);
     assert.equal(openPage('{"motion":true}', false, { pathname }).root.dataset.entrance, undefined);
     const page = openPage(null, false, { pathname, prerendering: true });
     assert.equal(page.root.dataset.entrance, undefined);
     assert.equal(page.session.size, 0);
     page.activate();
-    assert.equal(page.root.dataset.entrance, pathname === "/" ? "home" : "heading");
+    assert.equal(page.root.dataset.entrance, pathname === "/" ? "home" : undefined);
     page.save({ motion: true });
     assert.equal(page.root.dataset.entrance, undefined);
   }
