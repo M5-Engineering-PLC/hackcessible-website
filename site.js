@@ -4,7 +4,7 @@ var mark='<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 174.64 1
 var logo=mark+'<svg class="brand-word" viewBox="0 0 266 54" role="img" aria-label="Hackcessible"><text x="0" y="39" font-family="Jakarta,Arial" font-size="35" font-weight="800" letter-spacing="-2">Hackcessible</text></svg>';
 var nav=[["index.html","Home"],["cohorts.html","Cohorts"],["people.html","People"],["contact.html","Contact"]],links=nav.map(function(n){return '<a class="nav-link" href="/'+n[0]+'"'+(n[0]===path?' aria-current="page"':'')+'>'+n[1]+'</a>'}).join("");
 var themeButton = '<button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="'+(root.dataset.theme==="dark")+'"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2m20 0h-2M5 5l2 2m10 10 2 2M5 19l2-2M19 5l-2 2"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 1 1-11-11 7 7 0 0 0 11 11z"/></svg></button>';
-var applyLink = '<a class="apply-cta nav-apply" href="/apply.html"'+(path==="apply.html"?' aria-current="page"':'')+'>Apply <span aria-hidden="true">↗</span></a>';
+var applyLink = '<a class="apply-cta nav-apply" href="/apply.html"'+(path==="apply.html"?' aria-current="page"':'')+'>Apply <span class="cta-arrow" aria-hidden="true">↗</span></a>';
 var accessButton = '<button class="access-toggle" type="button" aria-label="Accessibility" title="Accessibility" aria-haspopup="dialog" data-access><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M3 8q9 3 18 0M12 10v4m-5 8 5-8 5 8"/></svg></button>';
 var mount = document.getElementById("site-nav");
 if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/index.html" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+accessButton+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div>';
@@ -240,11 +240,14 @@ function splitAndObserve(skip) {
     });
   });
   document.querySelectorAll("#main .reveal, #main h1, #main h2:not(.sr-only), #main .lead").forEach(function (element) {
-    if (element.closest(".apply-stage, .stack-item") || skip.indexOf(element) >= 0) return;
+    const staticHeading = element.closest(".apply-stage, .stack-item") || skip.includes(element);
+    if (staticHeading && !element.matches("h1,h2")) return;
     if (element.matches("h1,h2,.lead")) {
       var walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       var nodes = [];
-      while (walker.nextNode()) nodes.push(walker.currentNode);
+      while (walker.nextNode()) {
+        if (!walker.currentNode.parentElement.closest("button, .sr-only, [aria-hidden=true]")) nodes.push(walker.currentNode);
+      }
       var index = 0;
       nodes.forEach(function (node) {
         node.replaceWith(...node.data.split(/(\s+)/).map(function (word) {
@@ -257,6 +260,7 @@ function splitAndObserve(skip) {
         }));
       });
     }
+    if (staticHeading) return;
     element.classList.add("rw-ready");
     // Start what is already on screen now: waiting for the observer costs one more frame before the entrance.
     var box = element.getBoundingClientRect();
@@ -273,6 +277,27 @@ addEventListener("pagereveal", enterPage);
 addEventListener("pageshow", enterPage);
 document.addEventListener("prerenderingchange", enterPage);
 enterPage();
+
+const doors = document.querySelectorAll(".door-grid > .door");
+if (doors.length) {
+  const drift = new IntersectionObserver(entries => {
+    for (const entry of entries) entry.target.classList.toggle("in-view", entry.isIntersecting);
+  });
+  doors.forEach(door => drift.observe(door));
+}
+
+const footerMark = document.querySelector(".foot h2");
+if (footerMark) {
+  const word = footerMark.textContent;
+  footerMark.setAttribute("aria-label", word);
+  footerMark.replaceChildren(...Array.from(word, (letter, index) => {
+    const span = document.createElement("span");
+    span.setAttribute("aria-hidden", "true");
+    span.style.setProperty("--j", index);
+    span.textContent = letter;
+    return span;
+  }));
+}
 
 var navShell = document.querySelector(".nav-shell");
 if (navShell) {

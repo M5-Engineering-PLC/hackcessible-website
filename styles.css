@@ -102,7 +102,7 @@ main{transition:opacity .42s cubic-bezier(.4,0,.2,1),transform .42s cubic-bezier
 .word-band-track span{display:inline-flex;align-items:center}
 @keyframes word-loop{to{transform:translateX(-100%)}}
 /* Explore: three compact, distinctly coloured cards on a single row */
-.door-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1180px;margin-inline:auto}
+.door-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,24px);width:100%}
 .door{min-height:0;padding:26px 24px;border-radius:20px}
 .door-cohorts,.door-people,.door-interest{grid-column:auto;min-height:0}
 .door span{font-size:12px;opacity:.72}
@@ -223,6 +223,7 @@ main{transition:opacity .42s cubic-bezier(.4,0,.2,1),transform .42s cubic-bezier
 :root {
   --ease-out: cubic-bezier(.16,1,.3,1);
   --ease-in-out: cubic-bezier(.76,0,.24,1);
+  --ease-sine: cubic-bezier(.37,0,.63,1);
   --ease-word: cubic-bezier(.2,.75,.25,1);
   --ease-drawer: cubic-bezier(.32,.72,0,1);
   --dur-veil-cover: 320ms;
@@ -249,7 +250,7 @@ html:is([data-veil=covered],[data-veil=hold])::after{opacity:1;transform:none}
 /* Reveal: the veil keeps travelling up, the title lifts and fades a beat earlier. */
 html[data-veil=reveal]::before{transform:translateY(-100%);transition:transform var(--dur-veil-reveal) var(--ease-in-out)}
 html[data-veil=reveal]::after{opacity:0;transform:translateY(-40px);transition:transform 480ms var(--ease-in-out),opacity 280ms ease}
-html[data-veil=covered] .rw, html[data-wait-words] .rw { animation-play-state: paused; }
+html:is([data-veil=covered],[data-wait-words]) #main .rw { animation-play-state: paused; }
 [data-veil].entering #main :is(h1,.reveal,.lead) { animation: none; }
 [data-veil] .to-top { visibility: hidden; }
 [data-motion]::before, [data-motion]::after { display: none; }
@@ -339,7 +340,7 @@ html[data-veil=covered] .rw, html[data-wait-words] .rw { animation-play-state: p
 
 /* ---------- misc polish ---------- */
 .cohort-pill,.btn{transition:background .25s ease,color .25s ease,transform .3s cubic-bezier(.16,1,.3,1)}
-.cohort-pill:hover,.btn:hover{transform:translateY(-2px)}
+.cohort-pill:hover{transform:translateY(-2px)}
 .cohort-pill span{transition:transform .3s cubic-bezier(.16,1,.3,1)}
 .cohort-pill:hover span{transform:translate(3px,-3px)}
 /* Carousel: the card you rest on grows and lifts above its neighbours. */
@@ -634,11 +635,7 @@ html[data-veil=covered] .rw, html[data-wait-words] .rw { animation-play-state: p
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .apply-cta { transition: transform .18s, background-color .18s; }
   .theme-toggle svg { transition: transform .2s ease-out, opacity .15s; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nav-ind { transition: none; }
 }
 
 .moments figure:has(.moment-open) { position: relative; }
@@ -677,7 +674,6 @@ body{font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6}
   .nav-shell .brand { flex-shrink: 0; }
   .nav .nav-link, .nav .apply-cta { width: auto; min-width: 0; padding-inline: .9rem; }
   .nav .brand svg.brand-word { margin-right: -2.15rem; } /* the wordmark's viewBox has ~22% empty space after the text */
-  .nav-shell.scrolled .nav { transform: scale(.94); }
 }
 @media (min-width:761px) and (max-width:940px) {
   .nav .nav-link, .nav .apply-cta { padding-inline: .6rem; }
@@ -700,9 +696,6 @@ body{font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6}
   .theme-change::view-transition-old(root), .theme-change::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
   .theme-change .theme-toggle { view-transition-name: theme-icon; }
   .theme-change::view-transition-new(theme-icon) { animation: turn .4s ease-out both; }
-  .nav-shell .nav { transition: transform .36s cubic-bezier(.2,.75,.25,1), box-shadow .2s; }
-  .apply-cta:hover, .btn:hover { transform: translateY(-2px); }
-  .apply-cta:active, .btn:active { transform: translateY(1px); }
   .case-stage .case-panel { animation: rise .35s cubic-bezier(.16,1,.3,1); }
   .entering #main :is(h1,.reveal,.lead) { animation: rise .5s .6s both; }
   .rw-ready:not(.rw-in):not(:focus-within) { opacity: 0; }
@@ -832,4 +825,70 @@ html { scroll-padding-bottom: 5rem; }
   .nav-shell .nav { gap: 4px; padding-inline: 6px; }
   .nav .brand svg.brand-word { display: none; }
   .nav .nav-link, .nav .nav-apply { padding-inline: .45rem; }
+}
+
+@media (min-width:1051px) and (max-width:1100px) {
+  .nav-shell .nav { gap: 8px; }
+  .nav .nav-link, .nav .nav-apply { padding-inline: .6rem; }
+}
+@media(min-width:1060px){
+  .nav-shell .nav{width:min(1080px,calc(100% - 32px));justify-content:space-between}
+}
+@media(min-width:761px) and (prefers-reduced-motion:no-preference){
+  :root:not([data-motion]) .nav-shell .nav{transform-origin:50% 0;transition:transform 360ms var(--ease-word),box-shadow 200ms ease}
+  :root:not([data-motion]) .nav-shell.scrolled .nav{transform:scale(.94)}
+}
+@media(min-width:1060px) and (prefers-reduced-motion:no-preference){
+  :root:not([data-motion]) .nav-shell.scrolled .nav{transform:scale(.90)}
+}
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :root:not([data-motion],[data-contrast]) #main :is(h1,h2) .rw { transition:opacity 160ms var(--ease-word) }
+  :root:not([data-motion],[data-contrast]) #main :is(h1,h2):not(:focus-within):has(.rw:hover) .rw:not(:hover) { opacity:.42 }
+}
+
+.cta-arrow { font-style: normal; }
+.apply-cta .cta-arrow { --dy: -2px; }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :root:not([data-motion]) :is(.apply-cta,.btn,.door b){
+    transition:translate 220ms var(--ease-out),background-color 180ms ease;
+  }
+  :root:not([data-motion]) :is(.apply-cta,.btn):enabled:hover,
+  :root:not([data-motion]) a:is(.apply-cta,.btn):hover,
+  :root:not([data-motion]) .door:hover b{translate:0 -2px}
+  .door .cta-arrow { display: inline-block; }
+  :root:not([data-motion]) :is(.apply-cta,.btn,.door) .cta-arrow{
+    transition:translate 220ms var(--ease-out)
+  }
+  :root:not([data-motion]) :is(.apply-cta,.btn,.door):hover .cta-arrow{translate:3px var(--dy,0px)}
+  :root:not([data-motion]) :is(.apply-cta,.btn):not(:disabled):active,
+  :root:not([data-motion]) .door:hover:active b{translate:0 1px;transition-duration:100ms}
+}
+
+@keyframes door-drift{from{translate:0 0}to{translate:0 -4px}}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion]) .door-grid>.door{
+    animation:door-drift 3200ms var(--ease-sine) var(--phase,0ms) infinite alternate paused;
+  }
+  .door:nth-child(2){--phase:-2100ms}
+  .door:nth-child(3){--phase:-4200ms}
+  :root:not([data-motion]) .door-grid>.door.in-view:not(:hover,:focus-within){animation-play-state:running}
+}
+@media(prefers-reduced-motion:reduce){.door-grid>.door:hover{transform:none}}
+[data-motion] .door-grid>.door:hover{transform:none}
+
+/* Logo colours adjusted for large text on each footer background. */
+.foot h2 { width: fit-content; --navy:#232c65; --red:#ce2028; --orange:#ad5100; --gold:#906900; --green:#1b7943; }
+[data-theme=dark] .foot h2 { --navy:#99a9ff; --red:#ff666d; --orange:#f89938; --gold:#f8c018; --green:#48be78; }
+.foot h2 span:nth-child(5n+1) { --logo:var(--navy); }
+.foot h2 span:nth-child(5n+2) { --logo:var(--red); }
+.foot h2 span:nth-child(5n+3) { --logo:var(--orange); }
+.foot h2 span:nth-child(5n+4) { --logo:var(--gold); }
+.foot h2 span:nth-child(5n) { --logo:var(--green); }
+@media(hover:hover) and (pointer:fine){
+  :root:not([data-contrast]) .foot h2:hover>span{color:var(--logo)}
+}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  :root:not([data-motion]) .foot h2>span{transition:color 140ms ease}
+  :root:not([data-motion]) .foot h2:hover>span{transition-delay:calc(var(--j)*20ms)}
 }
