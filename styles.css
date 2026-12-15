@@ -20,7 +20,7 @@
 .wrap{width:min(1180px,calc(100% - 40px));margin:auto}.skip{position:fixed;left:16px;top:-70px;z-index:99;background:var(--ink);color:var(--paper);padding:14px 20px}.skip:focus{top:12px}
 /* Liquid glass floating pill nav */
 .nav-shell{position:fixed;z-index:50;left:0;right:0;top:0;display:flex;justify-content:center;padding:18px clamp(16px,4vw,40px);pointer-events:none}
-.nav{pointer-events:auto;position:relative;width:100%;max-width:100%;margin:auto;min-height:60px;padding:8px 10px 8px 18px;border:1px solid var(--glass-border);border-radius:999px;background:var(--glass-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--glass-shadow);overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;transition:box-shadow .18s ease}
+.nav{pointer-events:auto;position:relative;width:100%;max-width:100%;margin:auto;min-height:54px;padding:4px 10px 4px 18px;border:1px solid var(--glass-border);border-radius:999px;background:var(--glass-bg);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--glass-shadow);overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;transition:box-shadow .18s ease}
 .nav::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,var(--glass-specular),transparent 42%);opacity:.9}
 .nav::after{content:"";position:absolute;left:8%;right:8%;top:1px;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--glass-specular),transparent)}
 .nav-shell.scrolled .nav{background:var(--glass-bg-scrolled);box-shadow:0 16px 40px rgba(16,19,26,.16),0 3px 10px rgba(16,19,26,.08)}
@@ -83,7 +83,8 @@ main{transition:opacity .42s cubic-bezier(.4,0,.2,1),transform .42s cubic-bezier
 /* Layout stability. The nav, footer and people strips are injected by script
    after first paint; reserving their space here stops the page jumping when
    they arrive (this was the site's main Cumulative Layout Shift source). */
-#site-nav{min-height:84px}
+#site-nav{min-height:72px}
+@media(max-width:760px){#site-nav{min-height:64px}}
 #peopleTrack:empty{min-height:390px}
 @media(max-width:760px){#peopleTrack:empty{min-height:0}#peopleStack:empty{min-height:calc(min(46vh,340px) + 150px)}}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -676,7 +677,7 @@ body{font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6}
 :root{--hl-blue:#2a48d1;--hl-coral:#b8402a;--hl-ochre:#7a5c00}
 [data-theme=dark]{--hl-blue:#9db2ff;--hl-coral:#ff8a78;--hl-ochre:#f2d36b}
 .hl{font-weight:650;color:var(--hl,inherit)}
-h2 .hl{font-weight:inherit}
+h1 .hl,h2 .hl{font-weight:inherit}
 .hl--blue{--hl:var(--hl-blue)}.hl--coral{--hl:var(--hl-coral)}.hl--ochre{--hl:var(--hl-ochre)}
 time,.cohort-dates,.apply-rail dl,.apply-figures,.step-count,.apply-progress,
 input[type=tel],.phone-field,.foot small{font-variant-numeric:tabular-nums lining-nums}
@@ -693,3 +694,10 @@ input[type=tel],.phone-field,.foot small{font-variant-numeric:tabular-nums linin
 .apply-figures dd { font-size: 1.75rem; margin: 0; }
 .project-card.time { background: #111 url("data:image/webp;base64,UklGRvQAAABXRUJQVlA4IOgAAADQBQCdASocABMAPt1cp06opKMiMBgIARAbiUAW2TGQDOBvvylX9i9OUWqqvtHyJZeJb+Ch/egAAP7r/oFefmysX/IhuEObpHXeggptrY/L2gOTISzy9iQGb2w6BbY9Diq8An9GFpdvDSRhMszkO3JdiXkuHKvv3roFMc3lhZ26haVNH+J+nZ/jQPOy5HO+Snr+YZ954E4LC6Ooaj6rF+KomeGuuNcX0k1ZOv+f7bcqc6qkSLUj+6mO1qPL66D7k3H7zPW2T/d+G6Of7icGootx39XOu8gszXxOBCSfiYaiS4V9J/gTQAAA") center/cover; }
 .project-card.sawa { background: #111 url("data:image/webp;base64,UklGRs4AAABXRUJQVlA4IMIAAAAQBQCdASocABMAPt1ep0yopSOiMAgBEBuJYwCnFCHeztOZb/9J85L5HBIp5yfG3VeAAP7uhCrnEkRlCFLu20V7Q6ID9oAufjcFMtEkx52U+utCn+YMLvfSiK07rCX5dccUsxyT+VCGIaqjRZWbh2H/OsHb/jVnb0VITMeapJdAlyNgfqRl3uLdQW2JYXLDwYUSURrit49RFe/6nhoosPYlBvb5x3JoEXcszIY8RqWVqEBjbLvZ8EL25xIf9TmldHAAAA==") center/cover; }
+
+.intro-columns { display: grid; gap: 1rem; }
+.intro-columns p { margin: 0; }
+.intro-columns p + p { margin-top: 1em; }
+@media (min-width: 761px) {
+  .intro-columns { grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); }
+}
