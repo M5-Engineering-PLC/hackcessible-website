@@ -15,8 +15,7 @@ test('home leads with the cohort photo and invitation, leaving figures on Apply'
 });
 
 test('homepage Explore uses three compact, distinctly coloured cards on one row', async () => {
-  const [home, baseStyles, experienceStyles] = await Promise.all([read('index.html'), read('styles.css'), read('experience-updates.css')]);
-  const styles = baseStyles + experienceStyles;
+  const [home, styles] = await Promise.all([read('index.html'), read('styles.css')]);
 
   // Headline spans the content area (no forced break).
   assert.doesNotMatch(home, /Assistive technology<br>that fits real lives\./);
@@ -35,8 +34,7 @@ test('homepage Explore uses three compact, distinctly coloured cards on one row'
 });
 
 test('Cohort 2026 pins both the TimeKeeper/Sawa pill and the left case header while copy scrolls', async () => {
-  const [cohorts, baseStyles, experienceStyles] = await Promise.all([read('cohorts.html'), read('styles.css'), read('experience-updates.css')]);
-  const styles = baseStyles + experienceStyles;
+  const [cohorts, styles] = await Promise.all([read('cohorts.html'), read('styles.css')]);
 
   assert.match(cohorts, /id="caseSwitchIndicator"/);
   // Toggle stays sticky, with a defined colour and bolder label.
@@ -65,8 +63,7 @@ test('Contact offers sponsorship and sends students to Apply', async () => {
 });
 
 test('People carousel reveals roles on hover and shows the Sheffield crest', async () => {
-  const [people, js, baseStyles, experienceStyles] = await Promise.all([read('people.html'), read('site.js'), read('styles.css'), read('experience-updates.css')]);
-  const styles = baseStyles + experienceStyles;
+  const [people, js, styles] = await Promise.all([read('people.html'), read('site.js'), read('styles.css')]);
 
   // Hover-driven popover (no click-modal dialog). The carousel lives once, in
   // site.js — a second inline copy on the page drove the popover from its own
@@ -90,7 +87,7 @@ test('People carousel reveals roles on hover and shows the Sheffield crest', asy
 });
 
 test('motion leaves route history to the browser and honors reduced motion', async () => {
-  const [home, js, styles] = await Promise.all([read('index.html'), read('site.js'), read('enhancements.css')]);
+  const [home, js, styles] = await Promise.all([read('index.html'), read('site.js'), read('styles.css')]);
   assert.doesNotMatch(home, /id="intro"/);
   assert.doesNotMatch(js, /popstate|history\.pushState|addEventListener\("wheel"/);
   assert.match(js, /navShell\.classList\.toggle\("scrolled"/);

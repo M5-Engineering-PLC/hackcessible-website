@@ -17,7 +17,7 @@ Last audited: 2026-12-10.
 
 ## Colour tokens
 
-Defined in `styles.css` `:root` and `[data-theme=dark]`; `enhancements.css`
+Defined in `styles.css` `:root` and `[data-theme=dark]`; its Enhancements section
 currently re-declares the light neutrals (see "Known debt").
 
 | Token | Light | Dark | Use |
@@ -84,10 +84,10 @@ Contrast rules that are easy to break:
 
 ## Known debt (next pass)
 
-- Tokens are declared in two files (`styles.css`, `enhancements.css`). Merge them
-  into one `:root` block and update the `theme-color` meta tags to the effective
+- Tokens are declared twice in `styles.css` (the base and the Enhancements section).
+  Merge them into one `:root` block and update the `theme-color` meta tags to the effective
   paper colour (`#f2f3f7`).
 - About 48 raw hex colours and 52 distinct `font-size` values live outside the tokens.
   Introduce a type scale (`--fs-*`) and spacing scale (`--space-*`) and migrate.
-- Four stylesheets are render-blocking on each page. Fold `experience-updates.css`,
-  `enhancements.css` and `repairs.css` into `styles.css` once they stabilise.
+- `experience-updates.css` and `enhancements.css` are now sections of `styles.css`.
+  `repairs.css` is still loaded by `404.html` only.

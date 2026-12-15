@@ -14,7 +14,7 @@ test('site-wide routes and contact address stay canonical', async () => {
 });
 
 test('reported typography, light theme and footer hover fixes are present', async () => {
-  const [home, styles] = await Promise.all([read('index.html'), read('enhancements.css')]);
+  const [home, styles] = await Promise.all([read('index.html'), read('styles.css')]);
   assert.match(home, /<div class="word-band"[^>]*><span>Listen<\/span><span>Co-design<\/span><span>Prototype<\/span><span>Learn<\/span>/);
   assert.match(styles, /:root\{--paper:#f7f1e8/);
   assert.match(styles, /\.what-we-do h2,\.page-head h1\{letter-spacing:-\.04em\}/);
@@ -24,7 +24,7 @@ test('reported typography, light theme and footer hover fixes are present', asyn
 });
 
 test('lightbox controls sit within image bounds with stronger contrast', async () => {
-  const [js, styles] = await Promise.all([read('enhancements.js'), read('enhancements.css')]);
+  const [js, styles] = await Promise.all([read('enhancements.js'), read('styles.css')]);
   assert.match(js, /lightbox-stage"><div class="lightbox-media">/);
   assert.match(styles, /\.lightbox-close\{position:absolute;top:14px;right:14px\}/);
   assert.match(styles, /\.lightbox-nav\{[^}]*inset:50% 14px auto/);
