@@ -84,7 +84,7 @@ test("bad settings cannot override the system motion preference", () => {
 
 
 
-test("destination pages use browser transitions and history restores stay still", () => {
+test("destination pages never start the Home hero drop", () => {
   for (const pathname of ["/people", "/contact", "/apply", "/cohorts"]) {
     const page = openPage(null, false, { pathname, referrer: origin });
     assert.equal(page.root.dataset.entrance, undefined);
@@ -100,12 +100,15 @@ test("home plays the hero drop on every desktop load, reloads included", () => {
   assert.equal(page.root.dataset.entrance, "home");
   page.send("animationend", { animationName: "hero-drop" });
   assert.equal(page.root.dataset.entrance, undefined);
+  page.fire("pagehide", { persisted: true });
+  page.fire("pageshow", { persisted: true });
+  assert.equal(page.root.dataset.entrance, "home");
   for (const options of [{ session: page.session }, { referrer: origin + "/apply" }, { navigationType: "reload" }, { activation: "traverse" }]) {
     assert.equal(openPage(null, false, options).root.dataset.entrance, "home");
   }
 });
 
-test("mobile, history and motion preferences skip both entrances", () => {
+test("the hero drop respects device and motion preferences", () => {
   for (const pathname of ["/", "/apply"]) {
     const history = pathname === "/" ? [] : [{ navigationType: "back_forward" }, { activation: "traverse" }, { navigationType: "reload" }, { pathname: pathname + "#main" }];
     for (const options of [{ desktop: false }, { desktop: false, touch: true }, ...history]) {

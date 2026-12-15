@@ -92,14 +92,32 @@ test('motion leaves route history to the browser and honors reduced motion', asy
   assert.doesNotMatch(home, /id="intro"/);
   assert.doesNotMatch(js, /popstate|history\.pushState|addEventListener\("wheel"/);
   assert.match(js, /navShell\.classList\.toggle\("scrolled"/);
-  assert.match(js, /class="brand" href="\/"/);
+  assert.match(home, /class="brand" href="\/"/);
   assert.doesNotMatch(js, /hkRouteVeil|splitAndObserve|location\.assign|setTimeout/);
   assert.doesNotMatch(styles, /data-veil|word-in/);
-  assert.match(styles, /@view-transition\{navigation:auto\}/);
-  assert.match(styles, /::view-transition-new\(root\)\{animation:page-arrive 240ms ease-out both\}/);
-  assert.match(styles, /@media\(prefers-reduced-motion:reduce\)\{@view-transition\{navigation:none\}\}/);
+  assert.doesNotMatch(styles, /@view-transition/);
+  assert.match(styles, /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{\s*:root:not\(\[data-motion\]\) main:not\(\.launch-home\)\s*\{\s*animation: page-arrive 400ms ease-out/);
+  assert.match(styles, /@keyframes page-arrive\s*\{\s*from\s*\{\s*opacity: \.18;?\s*\}\s*to\s*\{\s*opacity: 1;?\s*\}\s*\}/);
   assert.doesNotMatch(styles, /heading-in|data-entrance="heading"/);
   assert.match(home, /class="home-opening" hidden aria-hidden="true"/);
   assert.match(styles, /animation: brand-drop/);
   assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)[^@]+theme-toggle svg/);
+});
+
+test('every rendered page ships the same working navigation with its own current link', async () => {
+  const routes = { index: '/', cohorts: '/cohorts', people: '/people', contact: '/contact', apply: '/apply', accessibility: null, 404: null };
+  let shared;
+  for (const [page, current] of Object.entries(routes)) {
+    const html = await read(page + '.html');
+    const nav = html.match(/<div id="site-nav">([\s\S]*?)<\/nav>/)?.[1];
+    assert.ok(nav, page);
+    assert.match(nav, /class="skip" href="#main"/);
+    assert.match(html, /<main id="main"/);
+    const links = [...nav.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)];
+    assert.deepEqual(links.map(m => m[1]), ['#main', '/', '/', '/cohorts', '/people', '/contact', '/apply']);
+    assert.deepEqual(links.filter(m => m[0].includes('aria-current="page"')).map(m => m[1]), current ? [current] : [], page);
+    const markup = nav.replace(' aria-current="page"', '');
+    shared ??= markup;
+    assert.equal(markup, shared, page);
+  }
 });

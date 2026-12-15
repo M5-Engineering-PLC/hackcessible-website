@@ -1,8 +1,7 @@
-@view-transition{navigation:auto}
-::view-transition-old(root){animation:none}
-::view-transition-new(root){animation:page-arrive 240ms ease-out both}
-@keyframes page-arrive{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion]) main:not(.launch-home) { animation: page-arrive 400ms ease-out; }
+}
+@keyframes page-arrive { from { opacity: .18; } to { opacity: 1; } }
 @font-face{font-family:Jakarta;src:url("fonts/jakarta-var-latin.woff2") format("woff2");
   font-weight:200 800;font-style:normal;font-display:swap;
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2197,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -216,25 +215,22 @@
   --ease-sine: cubic-bezier(.37,0,.63,1);
   --ease-word: cubic-bezier(.2,.75,.25,1);
   --ease-drawer: cubic-bezier(.32,.72,0,1);
-  --dur-nav-pill: 320ms;
 }
 [data-motion]::before, [data-motion]::after { display: none; }
 @media (prefers-reduced-motion: reduce) { html::before, html::after { display: none; } }
 
 @media(min-width:761px){
   .nav-links{isolation:isolate}
-  .nav .nav-link:is(:hover,:active,[aria-current=page]){background:transparent;color:var(--ink)}
-  .nav .nav-links .nav-link.selected{color:var(--paper)}
+  .nav .nav-link:is(:hover,:active):not([aria-current]){background:transparent;color:var(--ink)}
   .nav-link{transition:color .2s ease}
-  .nav-pill,.nav-hover{position:absolute;z-index:-1;left:0;top:0;height:44px;border-radius:999px;pointer-events:none}
-  .nav-pill{background:var(--ink);transition:transform var(--dur-nav-pill) var(--ease-out),width var(--dur-nav-pill) var(--ease-out)}
+  .nav-hover{position:absolute;z-index:-1;left:0;top:0;height:44px;border-radius:999px;pointer-events:none}
   .nav-hover{background:color-mix(in srgb,var(--ink) 10%,transparent);opacity:0;transition:transform .42s var(--ease-out),width .42s var(--ease-out),opacity .2s ease}
   .nav-links.hovering .nav-hover{opacity:1}
-  .nav-pill.no-anim,.nav-hover.no-anim{transition:none}
+  .nav-hover.no-anim{transition:none}
 
 }
-@media(max-width:760px){.nav-pill,.nav-hover{display:none}}
-@media(prefers-reduced-motion:reduce){.nav-pill,.nav-hover{transition:none}}
+@media(max-width:760px){.nav-hover{display:none}}
+@media(prefers-reduced-motion:reduce){.nav-hover{transition:none}}
 
 /* ---------- hero: parallax + scroll cue ---------- */
 .home-hero img{will-change:transform}
@@ -921,7 +917,7 @@ html { scroll-padding-bottom: 5rem; }
   [data-theme=dark] .door-interest:hover { background: linear-gradient(130deg, #ffe480, #ffb56d); }
 }
 
-/* Content is visible without motion. Only the first home visit adds a mark. */
+/* The Home opening runs on desktop when motion is enabled. */
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   /* Hero drop: the wheel turns on a deep navy panel, flies to its nav slot,
      and the panel lifts off the top so the cohort photo falls into place. */

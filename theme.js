@@ -46,14 +46,13 @@
     // Home always opens with the hero drop, reloads included.
     if (location.pathname === "/" || location.pathname === "/index.html") {
       root.dataset.entrance = "home";
-    } else return;
-
-    addEventListener("pagehide", clearEntrance, { once: true });
-    for (const event of ["animationend", "animationcancel"]) {
-      document.addEventListener(event, ({ animationName }) => {
-        if (animationName === "hero-drop") clearEntrance();
-      });
     }
+  }
+  addEventListener("pagehide", clearEntrance);
+  for (const event of ["animationend", "animationcancel"]) {
+    document.addEventListener(event, ({ animationName }) => {
+      if (animationName === "hero-drop") clearEntrance();
+    });
   }
   if (document.prerendering) document.addEventListener("prerenderingchange", startEntrance, { once: true });
   else startEntrance();
@@ -72,15 +71,72 @@
   }
 
   sync();
-  device.addEventListener("change", sync);
+  // Interactive fires after parsing, before deferred scripts have to finish loading.
+  document.addEventListener("readystatechange", function () {
+    if (document.readyState !== "interactive") return;
+    sync();
+    var menu = document.querySelector(".menu-toggle");
+    var menuLinks = document.getElementById("navLinks");
+    var desktopNav = matchMedia("(min-width: 761px)");
+    function setMenu(open) {
+      menuLinks.classList.toggle("open", open);
+      menu.setAttribute("aria-expanded", String(open));
+      menu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+    if (menu && menuLinks) {
+      menu.addEventListener("click", function () {
+        const open = menu.getAttribute("aria-expanded") !== "true";
+        setMenu(open);
+        if (open) menuLinks.querySelector("a").focus();
+      });
+      document.addEventListener("focusin", function (event) {
+        if (event.target !== menu && !menuLinks.contains(event.target)) setMenu(false);
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+          setMenu(false);
+          menu.focus();
+        }
+      });
+      document.addEventListener("click", function (event) {
+        if (event.target.closest(".nav")) return;
+        setMenu(false);
+      });
+      if (desktopNav.addEventListener) desktopNav.addEventListener("change", () => setMenu(false));
+      else desktopNav.addListener(() => setMenu(false));
+    }
+
+    const opening = document.querySelector(".home-opening");
+    if (!opening) return;
+    const brand = document.querySelector(".nav .brand");
+    const lockup = document.createElement("div");
+    lockup.className = "opening-lockup";
+    lockup.innerHTML = brand.innerHTML;
+    opening.append(lockup);
+    if (!lockup.offsetWidth) return;
+    const target = brand.querySelector(".brand-mark").getBoundingClientRect();
+    const own = lockup.firstElementChild;
+    opening.style.setProperty("--tx", (target.left + target.width / 2 - lockup.offsetLeft - own.offsetLeft - own.offsetWidth / 2) + "px");
+    opening.style.setProperty("--ty", (target.top + target.height / 2 - lockup.offsetTop - lockup.offsetHeight / 2) + "px");
+    opening.style.setProperty("--ts", target.width / own.offsetWidth);
+    if (document.getAnimations) {
+      for (const animation of document.getAnimations()) {
+        if (/^(hero-drop|hero-fall|brand-drop|word-meet|lockup-fly)$/.test(animation.animationName)) animation.currentTime = 0;
+      }
+    }
+  });
+
+  if (device.addEventListener) device.addEventListener("change", sync);
+  else device.addListener(sync);
   addEventListener("storage", function (event) {
     if (!event.key || event.key === storageKey) restoreSettings();
     if (event.key !== "hk-theme" && event.key !== null) return;
     preference = event.newValue;
     sync();
   });
-  addEventListener("pageshow", function () {
+  addEventListener("pageshow", function (event) {
     restoreSettings();
+    if (event.persisted) startEntrance();
     try { preference = localStorage.getItem("hk-theme"); } catch (error) {}
     sync();
   });

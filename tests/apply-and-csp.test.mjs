@@ -77,7 +77,7 @@ test("apply endpoint validates and normalises applications", () => {
 
 test("apply page is linked from nav, home and sitemap", () => {
   const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  assert.match(read("site.js"), /class="apply-cta nav-apply" href="\/apply"/);
+  assert.match(read("index.html"), /class="apply-cta nav-apply" href="\/apply"/);
   assert.match(read("index.html"), /href="\/apply"/);
   assert.match(read("sitemap.xml"), /hackcessible\.co\.ke\/apply/);
 });
