@@ -73,7 +73,7 @@
   function syncPhone() {
     const raw = phone.value;
     const caret = phone.selectionStart;
-    const digits = raw.replace(/[ ()-]/g, "").replace(/^\+?254|^0/, "");
+    const digits = raw.replace(/[ ()-]/g, "").replace(/^\+?254/, "").replace(/^0/, "");
     if (/\D/.test(digits)) return;
     const formatted = digits.replace(/(\d{3})(?=\d)/g, "$1 ");
     if (formatted === raw) return;
@@ -98,12 +98,17 @@
       ? domain.slice(match[2].length) : "";
     hint.replaceChildren();
     if (completion) hint.append(node("span", email.value), completion);
+    // Reserve room after the caret so a long address scrolls far enough to show the completion.
+    email.style.setProperty("--completion", completion ? hint.scrollWidth - hint.firstChild.offsetWidth + "px" : "0px");
+    if (completion) email.scrollLeft = email.scrollWidth;
+    hint.scrollLeft = email.scrollLeft;
     announcement.textContent = completion ? domain + ". Press Tab or Right Arrow to accept." : "";
   }
 
   email.addEventListener("focus", suggestEmail);
   email.addEventListener("blur", suggestEmail);
   email.addEventListener("click", suggestEmail);
+  email.addEventListener("scroll", () => { hint.scrollLeft = email.scrollLeft; });
   email.addEventListener("keydown", (event) => {
     if (event.isComposing || event.shiftKey || !completion || !["Tab", "ArrowRight"].includes(event.key)) return;
     if (email.selectionStart !== email.value.length || email.value.length + completion.length > email.maxLength) return;
@@ -214,6 +219,7 @@
     const hasAnswers = Object.values(draft.answers).some(value => Array.isArray(value) ? value.some(Boolean) : Boolean(value));
     const persistent = changeDraft("localStorage", hasAnswers ? draft : null);
     const session = changeDraft("sessionStorage", hasAnswers ? draftRecord(true) : null);
+    clearDraft.hidden = false;
     draftStatus.textContent = !hasAnswers ? "" : persistent ? "Saved on this device" : session ? "Saved in this tab" : "Unable to save draft";
   }
 
@@ -556,7 +562,8 @@
     paintCount();
     review.replaceChildren();
     showStage(0);
-    draftStatus.textContent = localCleared && sessionCleared
+    clearDraft.hidden = localCleared && sessionCleared;
+    draftStatus.textContent = clearDraft.hidden
       ? "Draft and answers cleared."
       : "Answers cleared. This browser could not remove a stored draft.";
   });

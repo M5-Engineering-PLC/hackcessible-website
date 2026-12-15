@@ -107,3 +107,17 @@ test("apply succeeds only when storage acknowledges that application", async (t)
   assert.equal(result.status, 201);
   assert.match(result.body.reference, /^HK27-[0-9A-F]{6}$/);
 });
+
+test("phone field accepts Kenyan numbers pasted with +254, 254 or a trunk 0", () => {
+  const source = readFileSync(new URL("../apply-form.js", import.meta.url), "utf8");
+  const body = source.match(/function syncPhone\(\) \{[\s\S]*?\n  \}\n/)[0];
+  const format = (value) => {
+    const phone = { value, selectionStart: value.length, setSelectionRange() {} };
+    new Function("phone", body + "syncPhone();")(phone);
+    return phone.value;
+  };
+  for (const pasted of ["+254 0712 345 678", "+254712345678", "254712345678", "0712 345 678", "712345678", "(0712) 345-678"]) {
+    assert.equal(format(pasted), "712 345 678", pasted);
+  }
+  assert.equal(format("+254 0112 345 678"), "112 345 678");
+});

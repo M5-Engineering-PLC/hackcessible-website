@@ -297,6 +297,7 @@
 .apply-phone input { font-variant-numeric: tabular-nums; }
 .email-field, .institution-field { position: relative; min-width: 0; }
 .email-field input, #emailHint { font: 1rem/1.5 var(--font-body); }
+#ap-email { padding-right: calc(14px + var(--completion, 0px)); }
 #emailHint {
   position: absolute;
   inset: 14px 16px;
