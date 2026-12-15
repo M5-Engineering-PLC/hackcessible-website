@@ -5,11 +5,11 @@ A multi-page public showcase for **Hackcessible**, a clinical-engineering progra
 ## Pages
 | File | Purpose |
 |---|---|
-| `index.html` | **Home** — decluttered and visual. One big statement, the three headline numbers, and a grid of tiles that act as doors into the detail pages. |
-| `model.html` | **The model** — how Hackcessible works, the host/partner cards, and the four cross-cohort lessons. |
-| `groups.html` | **Groups** — TimeKeeper and Sawa hero cards plus an interactive case-study switcher (one layout, two datasets). |
-| `people.html` | **People** — the rotating participant carousel and a consent-gated credit grid. |
-| `contact.html` | **Contact** — one inbox, two routes: **Sponsor** and **Apply**, toggled in place. Caters for both audiences. |
+| `index.html` | Home. Cohort 2027 application links, programme facts and film. |
+| `apply.html` | Cohort 2027 application with a browser draft and review step. |
+| `cohorts.html` | The TimeKeeper and Sawa case studies and the 2026 photo gallery. |
+| `people.html` | Programme organisers and partner institutions. |
+| `contact.html` | Sponsorship and student enquiries. |
 
 ## Shared chrome
 - `styles.css` — design tokens (light **and** dark themes), the liquid-glass pill nav, and every component style.
