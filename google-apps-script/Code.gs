@@ -19,6 +19,24 @@ var STATUSES = ["New", "Shortlisted", "Interview", "Offered", "Accepted", "Decli
 var HEADERS = ["Submitted", "Reference", "Status", "Reviewer notes", "Profile PDF", "Full name", "Email", "Phone", "Gender",
   "Institution", "Course", "Year of study", "Skills", "Links", "Why Hackcessible", "Experience", "Availability",
   "Access needs", "Heard from", "Consent at"];
+// Added for the "How you think" step. They sit after "Consent at" (columns U to W)
+// so the original 20 columns and every existing row stay where they are.
+var EXTRA_HEADERS = ["A persistent problem in Kenya", "Something they made, fixed or started", "Finding out what someone needs"];
+var EXTRA_FIELDS = ["persistent_problem", "something_built", "user_needs"];
+
+/** Writes the extra headers into empty cells. Returns false if those cells hold anything else. */
+function extraColumnsReady(sh) {
+  var range = sh.getRange(1, HEADERS.length + 1, 1, EXTRA_HEADERS.length);
+  var current = range.getValues()[0].map(function (v) { return String(v == null ? "" : v); });
+  if (JSON.stringify(current) === JSON.stringify(EXTRA_HEADERS)) return true;
+  if (current.join("") !== "") return false;
+  range.setValues([EXTRA_HEADERS]).setFontWeight("bold").setBackground("#10131a").setFontColor("#ffffff");
+  return true;
+}
+
+function hasNewAnswers(a) {
+  return EXTRA_FIELDS.every(function (k) { return typeof a[k] === "string"; }) && typeof a.why === "string";
+}
 
 function applicationTab() {
   var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -42,6 +60,10 @@ function setup() {
   [150, 110, 120, 240, 120, 180, 220, 140, 110, 180, 180, 120, 220, 260, 420, 320, 110, 260, 160, 150]
     .forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
   sh.getRange("O:P").setWrap(true);
+  if (extraColumnsReady(sh)) {
+    [360, 360, 360].forEach(function (w, i) { sh.setColumnWidth(HEADERS.length + i + 1, w); });
+    sh.getRange(1, HEADERS.length + 1, sh.getMaxRows(), EXTRA_HEADERS.length).setWrap(true);
+  }
   if (!sh.getFilter()) sh.getRange(1, 1, sh.getMaxRows(), HEADERS.length).createFilter();
   var colours = { New: "#eaefff", Shortlisted: "#fff4c2", Interview: "#ffe2c7", Offered: "#d9f2df", Accepted: "#b9e5c4", Declined: "#f6d4d0", Withdrawn: "#e6e6e6" };
   var statusCol = sh.getRange(2, 3, sh.getMaxRows() - 1, 1);
@@ -75,9 +97,13 @@ function doPost(e) {
       if (emails.indexOf(String(a.email).toLowerCase()) > -1) return out({ ok: true, duplicate: true });
     }
     var links = (a.links || []).filter(function (l) { return /^https?:\/\//i.test(l); });
+    // With the extra columns, "Why Hackcessible" holds only the motivation and the three
+    // answers get their own columns. Otherwise all four stay together in "Why Hackcessible".
+    var split = hasNewAnswers(a) && extraColumnsReady(sh);
     var row = [new Date(), a.reference, "New", "", "", a.full_name, a.email, a.phone, a.gender || "", a.institution, a.programme,
-      a.year_of_study, (a.skills || []).join(", "), links.join("\n"), a.motivation, a.experience || "", a.availability,
+      a.year_of_study, (a.skills || []).join(", "), links.join("\n"), split ? a.why : a.motivation, a.experience || "", a.availability,
       a.access_needs || "", a.heard_from || "", a.consent_at];
+    if (split) row = row.concat(EXTRA_FIELDS.map(function (k) { return a[k]; }));
     // Neutralise spreadsheet formulas typed into answers.
     row = row.map(function (v) { return typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v; });
     sh.appendRow(row);
@@ -122,7 +148,10 @@ function makePdf(a, links) {
     '<p class="ref">HACKCESSIBLE · COHORT 2027 APPLICATION · ' + esc(a.reference) + '</p>' +
     '<h1>' + esc(a.full_name) + '</h1><p class="ref">Submitted ' + esc(Utilities.formatDate(new Date(), "Africa/Nairobi", "d MMM yyyy, HH:mm")) + ' (Nairobi)</p>' +
     '<table>' + rows.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</table>" +
-    "<h2>Why Hackcessible</h2><div class=box>" + esc(a.motivation) + "</div>" +
+    (hasNewAnswers(a)
+      ? "<h2>Why Hackcessible</h2><div class=box>" + esc(a.why) + "</div>" +
+        EXTRA_FIELDS.map(function (k, i) { return "<h2>" + esc(EXTRA_HEADERS[i]) + "</h2><div class=box>" + esc(a[k]) + "</div>"; }).join("")
+      : "<h2>Why Hackcessible</h2><div class=box>" + esc(a.motivation) + "</div>") +
     (a.experience ? "<h2>Experience with disability, accessibility or co-design</h2><div class=box>" + esc(a.experience) + "</div>" : "") +
     (links.length ? "<h2>Links</h2><ul>" + links.map(function (l) { return '<li><a href="' + esc(l) + '">' + esc(l) + "</a></li>"; }).join("") + "</ul>" : "") +
     (a.access_needs ? "<h2>Adjustments requested</h2><div class=box>" + esc(a.access_needs) + "</div>" : "") +

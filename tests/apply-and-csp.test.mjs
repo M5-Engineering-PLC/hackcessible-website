@@ -32,7 +32,8 @@ test("navigation advertises an external prerender ruleset with a browser-readabl
 test("apply endpoint validates and normalises applications", () => {
   const { validate } = require("../api/apply.js");
   const good = { full_name: "Wanjiru K", email: "w@example.com", phone: "+254 712 345 678", institution: "KU", programme: "Law",
-    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"], links: ["https://example.com/portfolio"] };
+    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"], links: ["https://example.com/portfolio"],
+    persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build." };
   for (const gender of ["Male", "Female"]) {
     const result = validate({ ...good, gender });
     assert.deepEqual(result.errors, []);
@@ -91,7 +92,8 @@ test("apply succeeds only when storage acknowledges that application", async (t)
     body: {
       full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
       institution: "Test College", programme: "Design", year_of_study: "2nd year",
-      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com/work"]
+      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com/work"],
+      persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build."
     }
   };
   let result;
@@ -154,7 +156,8 @@ test("only new, stored applications get a receipt and delivery cannot undo stora
     full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
     institution: "Test College", programme: "Design", year_of_study: "2nd year",
     motivation: "I want to learn how to prototype with <co-designers> & students.", availability: "yes", consent: "yes",
-    skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo", links: ["https://example.com/work"]
+    skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo", links: ["https://example.com/work"],
+    persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build."
   };
   const request = { method: "POST", headers: { "content-type": "application/json" }, body };
   const response = { setHeader() {}, status(code) { this.code = code; return this; }, json(data) { return data; } };
@@ -245,4 +248,128 @@ test("work links: the form requires one URL, not a specific slot or platform", (
   const link = value => ({ name: "links", type: "url", value });
   assert.equal(validate([[[link(" "), link(""), link("")]]], 4, () => "").length, 1);
   assert.equal(validate([[[link(""), link("https://example.com/work"), link("")]]], 4, () => "").length, 0);
+});
+
+const newAnswers = {
+  persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.",
+  something_built: "I built a soil sensor that kept shorting out until I sealed the board.",
+  user_needs: "I would spend a day with them and watch before asking what to build."
+};
+
+test("the three new questions are required on the form and the server", () => {
+  const html = readFileSync(new URL("../apply.html", import.meta.url), "utf8");
+  for (const name of Object.keys(newAnswers)) {
+    assert.match(html, new RegExp(`name="${name}"[^>]*required minlength="40" maxlength="1000"`), name);
+  }
+  assert.match(html, /Step 1 of 6/);
+  assert.match(html, /<progress max="6"/);
+  assert.equal((html.match(/data-stage/g) || []).length, 6);
+  for (const skill of ["AI and agent orchestration", "Software and apps", "Design and accessibility", "Storytelling and media", "Community and lived experience"]) {
+    assert.match(html, new RegExp(`value="${skill}"`), skill);
+  }
+  assert.doesNotMatch(html, /Data and machine learning/);
+  const { validate } = require("../api/apply.js");
+  const good = { full_name: "Test Applicant", email: "a@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
+    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes",
+    links: ["https://example.com"], skills: ["AI and agent orchestration", "Community and lived experience"], ...newAnswers };
+  const ok = validate(good);
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.row.skills, ["AI and agent orchestration", "Community and lived experience"]);
+  for (const key of Object.keys(newAnswers)) {
+    assert.ok(validate({ ...good, [key]: "" }).errors.includes(key.replace(/_/g, " ") + " is required"), key);
+    assert.equal(validate({ ...good, [key]: "too short" }).errors.length, 1, key);
+    assert.equal(validate({ ...good, [key]: "a".repeat(1001) }).errors.length, 1, key);
+  }
+});
+
+test("an old tab without the new questions is told to refresh, and nothing is stored", async (t) => {
+  const handler = require("../api/apply.js");
+  const before = process.env;
+  process.env = { APPLY_WEBHOOK_URL: "https://example.org/exec", APPLY_WEBHOOK_SECRET: "test" };
+  t.after(() => { process.env = before; });
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ ok: true }));
+  let result;
+  const response = { setHeader() {}, status(code) { result = { code }; return this; }, json(body) { result.body = body; } };
+  await handler({ method: "POST", headers: { "content-type": "application/json" }, body: {
+    full_name: "Old Tab", email: "old@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
+    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com"] } }, response);
+  assert.equal(result.code, 400);
+  assert.match(result.body.errors[0], /Refresh this page/);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("the sheet gets the new answers in new end columns, and an older script still keeps them", async (t) => {
+  const handler = require("../api/apply.js");
+  const before = process.env;
+  process.env = { APPLY_WEBHOOK_URL: "https://example.org/exec", APPLY_WEBHOOK_SECRET: "test" };
+  t.after(() => { process.env = before; });
+  let sent;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    sent = JSON.parse(options.body).application;
+    return Response.json({ ok: true, reference: sent.reference });
+  });
+  const response = { setHeader() {}, status() { return this; }, json() {} };
+  const motivation = "I want to learn how to prototype with co-designers.";
+  await handler({ method: "POST", headers: { "content-type": "application/json" }, body: {
+    full_name: "Test Applicant", email: "t@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
+    year_of_study: "2nd year", motivation, availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com"], ...newAnswers } }, response);
+  assert.equal(sent.why, motivation);
+  for (const value of Object.values(newAnswers)) assert.ok(sent.motivation.includes(value));
+  assert.ok(sent.motivation.startsWith(motivation));
+
+  const { runInNewContext } = await import("node:vm");
+  const source = readFileSync(new URL("../google-apps-script/Code.gs", import.meta.url), "utf8");
+  const run = (extraCells) => {
+    const rows = [], writes = [];
+    const sheet = {
+      getSheetId: () => 1021745746,
+      getRange: (row, col, rows_, cols) => ({
+        getValues: () => [row === 1 && col === 21 ? extraCells.slice() : context.HEADERS],
+        setValues: (v) => { writes.push(v[0]); extraCells.splice(0, 3, ...v[0]); return { setFontWeight: () => ({ setBackground: () => ({ setFontColor() {} }) }) }; }
+      }),
+      getLastRow: () => rows.length + 1,
+      appendRow: row => rows.push(row)
+    };
+    const context = {
+      console: { error() {} },
+      SpreadsheetApp: { openById: () => ({ getSheets: () => [sheet] }) },
+      ContentService: { MimeType: { JSON: "application/json" }, createTextOutput: body => ({ setMimeType: () => JSON.parse(body) }) },
+      PropertiesService: { getScriptProperties: () => ({ getProperty: () => "test-only" }) },
+      LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }
+    };
+    runInNewContext(source, context);
+    context.makePdf = () => { throw new Error("PDF unavailable"); };
+    const out = context.doPost({ postData: { contents: JSON.stringify({ secret: "test-only", application: { ...sent, links: [] } }) } });
+    return { out, rows, writes };
+  };
+  const empty = run(["", "", ""]);
+  assert.equal(empty.out.ok, true);
+  assert.equal(empty.writes.length, 1);
+  assert.equal(empty.rows[0].length, 23);
+  assert.equal(empty.rows[0][14], motivation);
+  assert.deepEqual([...empty.rows[0].slice(20)], Object.values(newAnswers));
+  const ready = run(["A persistent problem in Kenya", "Something they made, fixed or started", "Finding out what someone needs"]);
+  assert.equal(ready.writes.length, 0);
+  assert.equal(ready.rows[0].length, 23);
+  const taken = run(["Someone's notes", "", ""]);
+  assert.equal(taken.writes.length, 0);
+  assert.equal(taken.rows[0].length, 20);
+  assert.ok(Object.values(newAnswers).every(value => taken.rows[0][14].includes(value)));
+});
+
+test("drafts saved before the new questions keep their answers and get a one-time note", () => {
+  const js = readFileSync(new URL("../apply-form.js", import.meta.url), "utf8");
+  assert.match(js, /const draftVersion = 3;/);
+  assert.match(js, /version: draftVersion/);
+  const fn = js.match(/function announceNewQuestions\(\) \{[\s\S]*?\n  \}\n/)[0];
+  const store = new Map();
+  const window = { localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) } };
+  const notice = { hidden: true, textContent: "" };
+  const announce = new Function("window", "updatedNotice", "updatedKey", fn + "return announceNewQuestions;")(window, notice, "seen");
+  announce();
+  assert.equal(notice.hidden, false);
+  assert.match(notice.textContent, /new questions/);
+  notice.hidden = true;
+  announce();
+  assert.equal(notice.hidden, true);
 });
