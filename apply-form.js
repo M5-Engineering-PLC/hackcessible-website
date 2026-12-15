@@ -317,7 +317,10 @@
   function validationMessage(field) {
     const value = field === phone ? phoneNumber() : field.value.trim();
     if (field.name === "consent") return field.checked ? "" : "Agree to how we use your answers before submitting.";
-    if (field.type === "radio") return field.validity.valueMissing ? "Choose whether you can take part." : "";
+    if (field.type === "radio") {
+      if (!field.validity.valueMissing) return "";
+      return field.name === "heard_from" ? "Choose how you heard about Hackcessible." : "Choose whether you can take part.";
+    }
     if (field.required && !value) return field.dataset.missing + ".";
     if (!value) return "";
     if (field === phone && !/^\+254[17]\d{8}$/.test(value)) {

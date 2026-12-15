@@ -37,7 +37,8 @@
       document.head.append(hint);
     }
   }
-  if (!reduceMotion()) root.classList.add("entering");
+  var navigationType = window.navigation?.activation?.navigationType || performance.getEntriesByType("navigation")[0]?.type;
+  if (!reduceMotion() && !["traverse", "back_forward"].includes(navigationType)) root.classList.add("entering");
 
   var device = matchMedia("(prefers-color-scheme: dark)");
   var preference;

@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, root), 'utf8');
 
 test('home leads with the cohort photo and invitation, leaving figures on Apply', async () => {
   const home = await read('index.html');
-  assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*href="apply\.html">Apply for Cohort 2027/);
+  assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*href="\/apply">Apply for Cohort 2027/);
   assert.doesNotMatch(home, /<video|\.mp4|programme-film/);
   assert.doesNotMatch(home, /Student places|In-person days/);
   const apply = await read('apply.html');

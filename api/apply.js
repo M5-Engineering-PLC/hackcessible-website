@@ -14,7 +14,7 @@ const LIMITS = {
   full_name: [2, 120, true], email: [5, 200, true], phone: [7, 30, true],
   gender: [0, 40, false], institution: [2, 160, true], programme: [2, 160, true],
   year_of_study: [2, 40, true], motivation: [40, 1500, true], experience: [0, 1000, false],
-  availability: [2, 10, true], access_needs: [0, 1000, false], heard_from: [0, 160, false],
+  availability: [2, 10, true], access_needs: [0, 1000, false], heard_from: [2, 160, true],
   other_skill: [0, 120, false], referred_by: [0, 120, false]
 };
 const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "5th year or above", "Postgraduate", "Recent graduate"];

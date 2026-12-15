@@ -19,7 +19,7 @@ function openPage(saved, reduced = false) {
   const window = {};
 
   runInNewContext(theme, {
-    window,
+    window, performance: { getEntriesByType: () => [] },
     addEventListener: noop,
     matchMedia: query => ({ matches: reduced && query.includes("reduced-motion"), addEventListener: noop }),
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },

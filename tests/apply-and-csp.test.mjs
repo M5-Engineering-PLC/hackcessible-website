@@ -32,7 +32,7 @@ test("navigation advertises an external prerender ruleset with a browser-readabl
 test("apply endpoint validates and normalises applications", () => {
   const { validate } = require("../api/apply.js");
   const good = { full_name: "Wanjiru K", email: "w@example.com", phone: "+254 712 345 678", institution: "KU", programme: "Law",
-    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", consent: "yes", skills: ["Software or coding", "Hacking"] };
+    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"] };
   for (const gender of ["Male", "Female"]) {
     const result = validate({ ...good, gender });
     assert.deepEqual(result.errors, []);
@@ -52,6 +52,7 @@ test("apply endpoint validates and normalises applications", () => {
   const ok = validate(good);
   assert.deepEqual(ok.errors, []);
   assert.deepEqual(ok.row.skills, ["Software or coding"]);
+  assert.ok(validate({ ...good, heard_from: undefined }).errors.includes("heard from is required"));
   assert.ok(validate({ ...good, consent: undefined }).errors.includes("consent is required"));
   assert.ok(validate({ ...good, email: "nope" }).errors.length > 0);
   assert.ok(validate({ ...good, year_of_study: "DROP TABLE" }).errors.length > 0);
@@ -63,8 +64,8 @@ test("apply endpoint validates and normalises applications", () => {
 
 test("apply page is linked from nav, home and sitemap", () => {
   const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  assert.match(read("site.js"), /class="apply-cta nav-apply" href="\/apply\.html"/);
-  assert.match(read("index.html"), /href="apply\.html"/);
+  assert.match(read("site.js"), /class="apply-cta nav-apply" href="\/apply"/);
+  assert.match(read("index.html"), /href="\/apply"/);
   assert.match(read("sitemap.xml"), /hackcessible\.co\.ke\/apply/);
 });
 
@@ -87,7 +88,7 @@ test("apply succeeds only when storage acknowledges that application", async (t)
     body: {
       full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
       institution: "Test College", programme: "Design", year_of_study: "2nd year",
-      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", consent: "yes"
+      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes"
     }
   };
   let result;
