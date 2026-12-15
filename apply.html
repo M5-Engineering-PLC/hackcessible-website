@@ -69,13 +69,17 @@
       <div class="field short"><label for="ap-year">Year of study <span aria-hidden="true">*</span></label>
         <select id="ap-year" data-missing="Choose your year of study" name="year_of_study" required><option value="">Choose one</option><option>1st year</option><option>2nd year</option><option>3rd year</option><option>4th year</option><option>5th year or above</option><option>Postgraduate</option><option>Recent graduate</option></select></div>
       <fieldset class="field checks" aria-describedby="ap-skills-hint"><legend>What could you bring to a team?</legend><p class="hint" id="ap-skills-hint">Choose any that apply. No experience is needed to apply.</p>
+        <div class="skill-options">
         <label><input type="checkbox" name="skills" value="Electronics or hardware"> Electronics or hardware</label>
         <label><input type="checkbox" name="skills" value="Software or coding"> Software or coding</label>
         <label><input type="checkbox" name="skills" value="Design or making"> Design or making</label>
         <label><input type="checkbox" name="skills" value="Health or clinical"> Health or clinical</label>
         <label><input type="checkbox" name="skills" value="Research or writing"> Research or writing</label>
         <label><input type="checkbox" name="skills" value="Business or project management"> Business or project management</label>
+        <label><input type="checkbox" name="skills" value="Other" aria-controls="otherSkill"> Other</label>
+        </div>
       </fieldset>
+      <div class="field" id="otherSkill" hidden><label for="ap-other">Other skill (optional)</label><input id="ap-other" name="other_skill" maxlength="120" disabled></div>
     </section>
 
     <section class="apply-stage" data-stage hidden>
@@ -97,7 +101,20 @@
         <label><input type="radio" name="availability" aria-describedby="ap-availability-hint" value="no"> Not this time</label>
       </fieldset>
       <div class="field"><label for="ap-access">Do you need any adjustments to take part? (optional)</label><p class="hint" id="ap-access-hint">For example step-free access, a sign language interpreter, captions or extra time. This never affects selection.</p><textarea id="ap-access" name="access_needs" data-private autocomplete="off" data-review="Adjustments" rows="3" maxlength="1000" aria-describedby="ap-access-hint"></textarea></div>
-      <div class="field"><label for="ap-source">How did you hear about Hackcessible? (optional)</label><input id="ap-source" name="heard_from" maxlength="160"></div>
+      <fieldset class="field checks">
+        <legend>How did you hear about Hackcessible? (optional)</legend>
+        <div class="source-options">
+          <label><input type="radio" name="heard_from" value="LinkedIn" data-review="How you heard about us"> LinkedIn</label>
+          <label><input type="radio" name="heard_from" value="Instagram"> Instagram</label>
+          <label><input type="radio" name="heard_from" value="TikTok"> TikTok</label>
+          <label><input type="radio" name="heard_from" value="WhatsApp"> WhatsApp</label>
+          <label><input type="radio" name="heard_from" value="X"> X</label>
+          <label><input type="radio" name="heard_from" value="Friend" aria-controls="referrer"> A friend?s referral</label>
+          <label><input type="radio" name="heard_from" value="University or lecturer"> University or lecturer</label>
+          <label><input type="radio" name="heard_from" value="Other"> Other</label>
+        </div>
+      </fieldset>
+      <div class="field" id="referrer" hidden><label for="ap-referrer">Who referred you? (optional)</label><input id="ap-referrer" name="referred_by" autocomplete="off" maxlength="120" disabled></div>
     </section>
 
     <section class="apply-stage" data-stage hidden>

@@ -14,12 +14,13 @@ const LIMITS = {
   full_name: [2, 120, true], email: [5, 200, true], phone: [7, 30, true],
   gender: [0, 40, false], institution: [2, 160, true], programme: [2, 160, true],
   year_of_study: [2, 40, true], motivation: [40, 1500, true], experience: [0, 1000, false],
-  availability: [2, 10, true], access_needs: [0, 1000, false], heard_from: [0, 160, false]
+  availability: [2, 10, true], access_needs: [0, 1000, false], heard_from: [0, 160, false],
+  other_skill: [0, 120, false], referred_by: [0, 120, false]
 };
 const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "5th year or above", "Postgraduate", "Recent graduate"];
 const AVAIL = ["yes", "partly", "no"];
 const GENDERS = ["", "Male", "Female"];
-const SKILLS = ["Electronics or hardware", "Software or coding", "Design or making", "Health or clinical", "Research or writing", "Business or project management"];
+const SKILLS = ["Electronics or hardware", "Software or coding", "Design or making", "Health or clinical", "Research or writing", "Business or project management", "Other"];
 
 function clean(v) { return typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim() : ""; }
 
@@ -38,6 +39,8 @@ function validate(body) {
   if (!GENDERS.includes(row.gender || "")) errors.push("gender is not one of the options");
   const skills = Array.isArray(body.skills) ? body.skills.map(clean).filter((s) => SKILLS.includes(s)) : [];
   row.skills = [...new Set(skills)];
+  if (!row.skills.includes("Other")) row.other_skill = null;
+  if (row.heard_from !== "Friend") row.referred_by = null;
   const links = Array.isArray(body.links) ? body.links.map(clean).filter(Boolean) : [];
   if (links.length > 3) errors.push("add at most 3 links");
   for (const l of links) {
@@ -79,10 +82,14 @@ module.exports = async function handler(req, res) {
   const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
     /* Apps Script answers with a redirect to its output; fetch follows it. */
+    // The deployed Sheet and PDF read only the original two columns.
+    const application = { ...row };
+    if (row.other_skill) application.skills = row.skills.map(skill => skill === "Other" ? "Other: " + row.other_skill : skill);
+    if (row.referred_by) application.heard_from += ": " + row.referred_by;
     const r = await fetch(url, {
       method: "POST", redirect: "follow", signal: ctrl.signal,
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ secret, application: row })
+      body: JSON.stringify({ secret, application })
     });
     const out = await r.json();
     if (r.ok && out?.ok === true && out.duplicate === true) {

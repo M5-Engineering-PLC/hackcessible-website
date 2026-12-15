@@ -346,3 +346,20 @@
 }
 
 .apply-form { scroll-margin-top: var(--nav-offset, 6rem); }
+
+@media (min-width: 761px) {
+  .skill-options { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+}
+.source-options { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.source-options label {
+  gap: .5rem;
+  border: 1px solid var(--muted);
+  border-radius: 2rem;
+  padding: .5rem .85rem;
+}
+.source-options label:has(:checked) { box-shadow: inset 0 0 0 1px currentColor; border-color: currentColor; }
+.source-options label:has(:focus-visible) { outline: 3px solid currentColor; outline-offset: 2px; }
+.source-options svg { flex: none; }
+.source-x { fill: currentColor; }
+.source-whatsapp { fill: #078948; }
+[data-theme=dark] .source-whatsapp { fill: #25d366; }

@@ -17,6 +17,14 @@ var socials=[
 ];
 var footBrand=document.querySelector("#site-footer .foot>div");
 if(footBrand)footBrand.insertAdjacentHTML("beforeend",'<strong class="foot-follow" id="footFollow">Follow us</strong><ul class="foot-social" aria-labelledby="footFollow">'+socials.map(function(s){return '<li><a class="social-'+s[1].toLowerCase()+'" href="'+s[0]+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">'+(s[1]==="Instagram"?'<defs><linearGradient id="footer-instagram-gradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#e06c0b"/><stop offset=".45" stop-color="#db2676"/><stop offset="1" stop-color="#833ab4"/></linearGradient></defs>':'')+'<path fill-rule="evenodd" d="'+s[2]+'"/></svg><span>'+s[1]+'</span><span class="sr-only"> (opens in a new tab)</span></a></li>'}).join("")+'</ul>');
+var sourceIcons = new Map(socials.map(function (s) { return [s[1], s[2]]; }));
+sourceIcons.set("X", "M2 2h6l5.2 7 6-7H22l-7.5 8.7L22.8 22h-6l-5.7-7.7L4.4 22H1.7l8.1-9.4zM5.6 3.8l12.1 16.4h1.5L7.1 3.8z");
+sourceIcons.set("WhatsApp", "M12 1a11 11 0 1 1-5.4 20.6L1 23l1.5-5.5A11 11 0 0 1 12 1zm0 2a9 9 0 0 0-7.4 14.1L3.8 20l3.1-.8A9 9 0 1 0 12 3zM8 6.8q1-.5 1.4.4l1 2.4q.2.5-1 1.6 1.1 2.2 3.8 3.4l1.3-1.5 3 1.4q.2 2.6-2.5 3-3.6 0-7.3-4.5Q5 9 8 6.8z");
+document.querySelectorAll(".source-options input").forEach(function (input) {
+  var icon = sourceIcons.get(input.value);
+  if (icon) input.insertAdjacentHTML("afterend", '<svg class="source-'+input.value.toLowerCase()+'" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill-rule="evenodd" d="'+icon+'"/></svg>');
+});
+
 var menu = document.querySelector(".menu-toggle");
 var menuLinks = document.getElementById("navLinks");
 var desktopNav = matchMedia("(min-width: 761px)");

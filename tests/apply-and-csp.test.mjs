@@ -39,6 +39,16 @@ test("apply endpoint validates and normalises applications", () => {
     assert.equal(result.row.gender, gender);
   }
   assert.ok(validate({ ...good, gender: "self-described" }).errors.some(message => message.includes("gender")));
+  const details = { ...good, skills: ["Other"], other_skill: " Sewing ", heard_from: "Friend", referred_by: " Jamie " };
+  const { row, errors } = validate(details);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(row.skills, ["Other"]);
+  assert.equal(row.other_skill, "Sewing");
+  assert.equal(row.referred_by, "Jamie");
+  for (const key of ["other_skill", "referred_by"]) {
+    assert.equal(validate({ ...details, [key]: "a".repeat(121) }).errors.length, 1);
+    assert.equal(validate({ ...good, [key]: "stale" }).row[key], null);
+  }
   const ok = validate(good);
   assert.deepEqual(ok.errors, []);
   assert.deepEqual(ok.row.skills, ["Software or coding"]);

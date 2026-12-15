@@ -117,6 +117,12 @@
     email.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
+  function syncFollowUps() {
+    const { skills, heard_from, other_skill, referred_by } = form.elements;
+    other_skill.parentElement.hidden = other_skill.disabled = ![...skills].some(skill => skill.value === "Other" && skill.checked);
+    referred_by.parentElement.hidden = referred_by.disabled = heard_from.value !== "Friend";
+  }
+
   function collect() {
     const result = { skills: [], links: [] };
     for (const [name, input] of new FormData(form)) {
@@ -205,7 +211,7 @@
     const answers = {};
     for (const group of fields.flat()) {
       const field = group[0];
-      if (includePrivate || !field.hasAttribute("data-private")) answers[field.name] = fieldValue(group);
+      if (!field.disabled && (includePrivate || !field.hasAttribute("data-private"))) answers[field.name] = fieldValue(group);
     }
     return { version: 2, step: stageIndex, answers };
   }
@@ -391,6 +397,7 @@
       const answers = node("dl");
       for (const group of groups) {
         const first = group[0];
+        if (first.disabled) continue;
         let label = labelFor(first);
         let value = fieldValue(group);
         if (first === phone && value) value = "+254 " + phone.value;
@@ -522,6 +529,7 @@
 
   function loadApplication() {
     restoreDraft();
+    syncFollowUps();
     syncPhone();
     paintCount();
     showStage(stageIndex, false);
@@ -542,6 +550,7 @@
     saveTimer = setTimeout(flushDraft, 200);
   });
   form.addEventListener("change", (event) => {
+    if (["skills", "heard_from"].includes(event.target.name)) syncFollowUps();
     if (event.target.name && !["consent", "website"].includes(event.target.name)) {
       if (event.target === motivation) paintCount();
       dirty = true;
@@ -555,6 +564,7 @@
     const localCleared = changeDraft("localStorage", null);
     const sessionCleared = changeDraft("sessionStorage", null);
     form.reset();
+    syncFollowUps();
     syncPhone();
     editing = false;
     closeList();

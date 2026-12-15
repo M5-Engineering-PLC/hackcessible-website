@@ -539,11 +539,11 @@ main{transition:opacity .42s cubic-bezier(.4,0,.2,1),transform .42s cubic-bezier
 @media (max-width:340px) {
   .nav .brand svg.brand-word { width: 5rem; }
 }
-.foot-social .social-linkedin svg { fill: #0a66c2; }
-.foot-social .social-instagram svg { fill: url(#footer-instagram-gradient); }
-.foot-social .social-tiktok svg { fill: var(--ink); filter: drop-shadow(-1px -1px 0 #00c2ca) drop-shadow(1px 1px 0 #fe2c55); }
+:is(.foot-social .social-linkedin svg, .source-linkedin) { fill: #0a66c2; }
+.foot-social .social-instagram svg, .source-instagram { fill: url(#footer-instagram-gradient); }
+.foot-social .social-tiktok svg, .source-tiktok { fill: var(--ink); filter: drop-shadow(-1px -1px 0 #00c2ca) drop-shadow(1px 1px 0 #fe2c55); }
 .foot .foot-social a:hover { background: var(--panel); color: var(--ink); border-color: var(--ink); }
-[data-theme="dark"] .foot-social .social-linkedin svg { fill: #69adf5; }
+[data-theme="dark"] :is(.foot-social .social-linkedin svg, .source-linkedin) { fill: #69adf5; }
 
 .launch-home .section { padding-block: clamp(2.5rem, 5vw, 5rem); }
 .launch-home .what-we-do { min-height: 0; }
