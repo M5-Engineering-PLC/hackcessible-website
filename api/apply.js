@@ -87,7 +87,7 @@ async function sendConfirmation(row) {
     signal: AbortSignal.timeout(4000),
     headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: MAIL_FROM, to: [row.email], reply_to: MAIL_REPLY_TO, bcc: MAIL_BCC ? [MAIL_BCC] : undefined,
+      from: MAIL_FROM, to: [row.email], reply_to: MAIL_REPLY_TO, bcc: MAIL_BCC ? MAIL_BCC.split(",").map((a) => a.trim()).filter(Boolean) : undefined,
       subject: "Hackcessible Kenya received your Cohort 2027 application",
       text, html: "<p>" + escaped.replaceAll("\n\n", "</p><p>").replaceAll("\n", "<br>") + "</p>"
     })
