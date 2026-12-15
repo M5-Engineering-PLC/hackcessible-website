@@ -1,5 +1,7 @@
 (function () {
   var root = document.documentElement;
+  var motion = matchMedia("(prefers-reduced-motion: reduce)");
+  if (!motion.matches) root.classList.add("entering");
   var device = matchMedia("(prefers-color-scheme: dark)");
   var preference;
   try { preference = localStorage.getItem("hk-theme"); } catch (error) {}
@@ -25,9 +27,25 @@
     sync();
   });
   document.addEventListener("click", function (event) {
-    if (!event.target.closest(".theme-toggle")) return;
+    var button = event.target.closest(".theme-toggle");
+    if (!button || root.classList.contains("theme-change")) return;
     preference = root.dataset.theme === "dark" ? "light" : "dark";
-    sync();
+    if (motion.matches || !document.startViewTransition) {
+      sync();
+    } else {
+      var rect = button.getBoundingClientRect();
+      var centerX = rect.left + rect.width / 2;
+      var centerY = rect.top + rect.height / 2;
+      var radius = Math.hypot(Math.max(centerX, innerWidth - centerX), Math.max(centerY, innerHeight - centerY));
+      root.classList.add("theme-change");
+      var transition = document.startViewTransition(sync);
+      transition.ready.then(function () {
+        root.animate({ clipPath: [0, radius].map(function (size) {
+          return "circle(" + size + "px at " + centerX + "px " + centerY + "px)";
+        }) }, { duration: 500, easing: "ease-out", pseudoElement: "::view-transition-new(root)" });
+      }, function () {});
+      transition.finished.finally(function () { root.classList.remove("theme-change"); });
+    }
     try { localStorage.setItem("hk-theme", preference); } catch (error) {}
   });
 })();

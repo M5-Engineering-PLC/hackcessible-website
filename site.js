@@ -44,6 +44,49 @@ var motion = matchMedia("(prefers-reduced-motion: reduce)");
 var reduce = motion.matches;
 motion.addEventListener("change", function () { reduce = motion.matches; });
 
+function revealPage() {
+  if (document.prerendering || !root.classList.contains("entering")) return;
+  root.classList.remove("entering");
+  if (reduce) return;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("rw-in");
+      observer.unobserve(entry.target);
+    });
+  });
+  document.querySelectorAll("#main .reveal, #main h1, #main h2:not(.sr-only), #main .lead").forEach(function (element) {
+    if (element.closest(".apply-stage, .stack-item")) return;
+    if (element.matches("h1,h2,.lead")) {
+      var walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      var nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      var index = 0;
+      nodes.forEach(function (node) {
+        node.replaceWith(...node.data.split(/(\s+)/).map(function (word) {
+          if (!word.trim()) return word;
+          var span = document.createElement("span");
+          span.className = "rw";
+          span.textContent = word;
+          span.style.animationDelay = index++ * 38 + "ms";
+          return span;
+        }));
+      });
+    }
+    element.classList.add("rw-ready");
+    observer.observe(element);
+  });
+}
+function enterPage() {
+  if (document.prerendering) return;
+  document.fonts.load("800 1em Bricolage").then(revealPage, revealPage);
+  setTimeout(revealPage, 1200);
+}
+addEventListener("pagereveal", enterPage);
+addEventListener("pageshow", enterPage);
+document.addEventListener("prerenderingchange", enterPage);
+enterPage();
+
 var navShell = document.querySelector(".nav-shell");
 if (navShell) {
   function onScrollNav() { navShell.classList.toggle("scrolled", window.scrollY > 36); }

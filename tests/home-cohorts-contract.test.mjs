@@ -95,6 +95,6 @@ test('motion leaves route history to the browser and honors reduced motion', asy
   assert.doesNotMatch(home, /id="intro"/);
   assert.doesNotMatch(js, /popstate|history\.pushState|addEventListener\("wheel"/);
   assert.match(js, /navShell\.classList\.toggle\("scrolled"/);
-  assert.doesNotMatch(styles, /@view-transition|::view-transition|launch-arrive/);
+  assert.match(styles, /@view-transition\s*\{\s*navigation: auto/);
   assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)[^@]+theme-toggle svg/);
 });
