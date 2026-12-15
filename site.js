@@ -44,8 +44,34 @@ var motion = matchMedia("(prefers-reduced-motion: reduce)");
 var reduce = motion.matches;
 motion.addEventListener("change", function () { reduce = motion.matches; });
 
+/* The CSS fallback in .entering starts showing headings after .6s. Text it has
+   already shown is never hidden again: let that rise finish and skip the word split. */
+function shownByFallback() {
+  return document.getAnimations().filter(function (animation) {
+    var target = animation.effect && animation.effect.target;
+    return animation.animationName === "rise" && target && target.closest && target.closest("#main") &&
+      animation.effect.getTiming().delay > 0 && animation.currentTime >= animation.effect.getTiming().delay;
+  });
+}
+var revealing = false;
 function revealPage() {
-  if (document.prerendering || !root.classList.contains("entering")) return;
+  if (document.prerendering || revealing || !root.classList.contains("entering")) return;
+  var shown = shownByFallback();
+  if (shown.length) {
+    revealing = true;
+    var targets = shown.map(function (animation) { return animation.effect.target; }).filter(function (element) {
+      var box = element.getBoundingClientRect();
+      return box.bottom > 0 && box.top < innerHeight;
+    });
+    Promise.all(shown.map(function (animation) { return animation.finished.catch(function () {}); })).then(function () {
+      revealing = false;
+      splitAndObserve(targets);
+    });
+    return;
+  }
+  splitAndObserve([]);
+}
+function splitAndObserve(skip) {
   root.classList.remove("entering");
   if (reduce) return;
   var observer = new IntersectionObserver(function (entries) {
@@ -56,7 +82,7 @@ function revealPage() {
     });
   });
   document.querySelectorAll("#main .reveal, #main h1, #main h2:not(.sr-only), #main .lead").forEach(function (element) {
-    if (element.closest(".apply-stage, .stack-item")) return;
+    if (element.closest(".apply-stage, .stack-item") || skip.indexOf(element) >= 0) return;
     if (element.matches("h1,h2,.lead")) {
       var walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       var nodes = [];
@@ -80,7 +106,7 @@ function revealPage() {
 function enterPage() {
   if (document.prerendering) return;
   document.fonts.load("800 1em Bricolage").then(revealPage, revealPage);
-  setTimeout(revealPage, 1200);
+  setTimeout(revealPage, 200);
 }
 addEventListener("pagereveal", enterPage);
 addEventListener("pageshow", enterPage);
