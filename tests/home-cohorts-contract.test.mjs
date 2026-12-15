@@ -5,11 +5,13 @@ import test from 'node:test';
 const root = new URL('..', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 
-test('home leads with the full cohort photo, application and verified figures', async () => {
+test('home leads with the cohort photo and invitation, leaving figures on Apply', async () => {
   const home = await read('index.html');
   assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*href="apply\.html">Apply for Cohort 2027/);
   assert.doesNotMatch(home, /<video|\.mp4|programme-film/);
-  assert.deepEqual([...home.matchAll(/<dd>(\d+)<\/dd>/g)].map(match => match[1]), ['30', '5', '10', '3']);
+  assert.doesNotMatch(home, /Student places|In-person days/);
+  const apply = await read('apply.html');
+  assert.deepEqual([...apply.matchAll(/<dd>(\d+)<\/dd>/g)].map(match => match[1]), ['30', '5', '10', '3']);
 });
 
 test('homepage Explore uses three compact, distinctly coloured cards on one row', async () => {
@@ -54,15 +56,12 @@ test('Cohort 2026 pins both the TimeKeeper/Sawa pill and the left case header wh
   assert.match(styles, /\.moments img\{[^}]*object-position:var\(--focus/);
 });
 
-test('Contact adopts the reference sponsor/interest pill toggle', async () => {
-  const [contact, styles] = await Promise.all([read('contact.html'), read('styles.css')]);
-
-  assert.match(contact, /class="contact-switch"/);
-  assert.match(contact, /data-mode="sponsor"/);
-  assert.match(contact, /data-mode="interest"/);
-  assert.match(contact, /class="contact-panels"/);
-  assert.match(styles, /\.contact-switch\{[^}]*position:sticky/);
-  assert.match(styles, /\.contact-switch button\[aria-pressed="true"\]\{background:var\(--ink\)/);
+test('Contact offers sponsorship and sends students to Apply', async () => {
+  const contact = await read('contact.html');
+  assert.doesNotMatch(contact, /interestForm|contact-switch|student interest/i);
+  assert.match(contact, /<h1>Sponsor a cohort<\/h1>/);
+  assert.match(contact, /href="mailto:nbi.cime@aku.edu[^ "<>]*">Get in conversation/);
+  assert.match(contact, /href="apply.html">Students: apply now/);
 });
 
 test('People carousel reveals roles on hover and shows the Sheffield crest', async () => {

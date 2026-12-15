@@ -20,11 +20,6 @@
   toTop.type = "button";
   toTop.setAttribute("aria-label", "Back to top");
 
-  var toast = el("div", "toast",
-    '<svg viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span></span>');
-  toast.setAttribute("role", "status");
-  toast.setAttribute("aria-live", "polite");
-
   var lightbox = el("div", "lightbox",
     '<div class="lightbox-stage"><div class="lightbox-media">' +
       '<img alt="">' +
@@ -48,7 +43,6 @@
 
   body.appendChild(progress);
   body.appendChild(toTop);
-  body.appendChild(toast);
   body.appendChild(lightbox);
   body.appendChild(cmdk);
 
@@ -270,18 +264,4 @@
       if (e.key === "Enter") { e.preventDefault(); runCmd(shown[pick]); }
     }
   });
-
-  /* ---------------- toast on interest submit ---------------- */
-  var toastText = toast.querySelector("span");
-  var toastTimer;
-  function say(msg) {
-    toastText.textContent = msg;
-    toast.classList.add("on");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove("on"); }, 3600);
-  }
-  document.addEventListener("submit", function (e) {
-    if (e.target && e.target.id === "interestForm") say("Opening your email with the details filled in");
-  });
-
 })();

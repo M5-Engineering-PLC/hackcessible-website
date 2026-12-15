@@ -131,42 +131,6 @@ show(h==="sawa"?"sawa":"timekeeper",false,false);
 }
 initCohortToggle();
 
-/* Contact Sponsor / Student Interest Toggle */
-function initContactToggle(){
-var buttons=document.querySelectorAll(".contact-switch button"),
-panels={sponsor:document.getElementById("sponsor"),interest:document.getElementById("interest")};
-if(!buttons.length||!panels.sponsor||!panels.interest)return;
-function show(mode){
-  Object.keys(panels).forEach(function(key){panels[key].hidden=key!==mode});
-  buttons.forEach(function(button){button.setAttribute("aria-pressed",String(button.dataset.mode===mode))});
-}
-buttons.forEach(function(button){
-  button.onclick=function(){
-    var mode=button.dataset.mode;
-    show(mode);
-    if(location.hash!=="#"+mode)history.replaceState(null,"","#"+mode);
-  };
-});
-show(location.hash==="#interest"?"interest":"sponsor");
-addEventListener("hashchange",function(){
-  if(location.hash!=="#interest"&&location.hash!=="#sponsor")return;
-  var mode=location.hash.slice(1);
-  show(mode);
-  panels[mode].scrollIntoView();
-});
-
-var form=document.getElementById("interestForm");
-if(form&&!form.dataset.bound){
-form.dataset.bound="true";
-form.onsubmit=function(e){
-e.preventDefault();
-var f=new FormData(form),lines=["Hello Hackcessible team,","","Please add me to the student interest list.","","Name: "+f.get("name"),"Email: "+f.get("email"),"Discipline: "+f.get("discipline"),"Institution: "+f.get("institution"),"Interest: "+f.get("message")];
-location.href="mailto:nbi.cime@aku.edu?subject="+encodeURIComponent("Hackcessible student interest list")+"&body="+encodeURIComponent(lines.join("\n"));
-};
-}
-}
-initContactToggle();
-
 /* People carousel & hover popover */
 function initPeopleCarousel(){
 var track=document.getElementById("peopleTrack"),pop=document.getElementById("personPop");

@@ -23,13 +23,12 @@
 /* Retire the obstructed ambience frame from the public moments selection. */
 .moments figure:has(img[src*="moment-aku-ambience"]){display:none}
 
-/* Preserve the complete cohort instead of cropping people at the image edges. */
 .home-hero picture{background:#151922}
-.home-hero picture img{object-fit:contain;object-position:center}
+.home-hero picture img{object-fit:cover;object-position:center}
 @media(max-width:760px){
   .home-hero{min-height:76vh;background:#151922}
   .home-hero picture{inset:0 0 auto;height:calc((100vw - 20px)*.6667)}
-  .home-hero picture img{object-fit:contain}
+  .home-hero picture img{object-fit:cover}
   .home-hero .hero-shade{background:linear-gradient(to bottom,transparent 22%,#151922 58%,#10131a 100%)}
   .home-hero .hero-copy{left:28px;right:22px;bottom:34px}
   .home-hero .hero-copy h1{font-size:clamp(48px,14vw,66px)}
@@ -172,7 +171,7 @@
    and `[data-theme=dark]` carry the same specificity, and this file loads last,
    so it was also overwriting the dark palette: `--panel`, `--paper`, `--line`
    and the glass tokens stayed light while the text flipped light, leaving the
-   Sheffield card, the sponsor/interest toggle and the active nav pill unreadable
+   Sheffield card, and the active nav pill unreadable
    in dark mode. Restate the dark values here so the dark theme wins again. */
 [data-theme=dark]{--paper:#0b0f19;--ink:#f4f6fc;--muted:#9ba5c0;--line:rgba(255,255,255,.14);--panel:#141b2d;--nav:rgba(14,19,31,.78);--glass-bg:rgba(20,27,45,.6);--glass-bg-scrolled:rgba(11,15,25,.88);--glass-border:rgba(58,98,255,.32);--glass-shadow:0 14px 44px rgba(0,0,0,.68),0 0 20px rgba(58,98,255,.16);--glass-specular:rgba(120,158,255,.28)}
 /* Logo plates stay light in both themes — the marks are dark-on-white artwork. */
@@ -374,13 +373,6 @@
 .launch-home .door span { opacity: 1; }
 .launch-home .door-people, .launch-home .door-people p, .launch-home .door-interest p { color: #10131a; }
 .launch-home .word-band { grid-template-columns: repeat(2,minmax(0,1fr)); font-size: clamp(1.3rem, 5vw, 2.375rem); gap: .5rem; padding-block: 1rem; }
-.launch-stats { border-block: 1px solid var(--line); }
-.launch-stats dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
-.launch-stats dl > div { display: flex; flex-direction: column-reverse; gap: .25rem; justify-content: flex-end; padding: .95rem .65rem; }
-.launch-stats dl > div:nth-child(even) { border-inline-start: 1px solid var(--line); }
-.launch-stats dl > div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
-.launch-stats dt { font-weight: 650; font-size: clamp(.8rem, 2vw, 1rem); }
-.launch-stats dd { margin: 0; font-size: clamp(3rem, 6vw, 5rem); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.05em; }
 
 .case-stage, [data-theme="dark"] .case-stage { background: #243eaf; color: #fff; }
 .case-stage .case-panel { color: inherit; }
@@ -404,11 +396,7 @@
 .case-stage, .launch-home [id], #main { scroll-margin-top: var(--nav-offset, 5.5rem); }
 
 @media (min-width: 701px) {
-  .launch-stats dl { grid-template-columns: repeat(4,minmax(0,1fr)); }
-  .launch-stats dl > div { padding: 1.25rem clamp(.8rem, 3vw, 2rem); }
-  .launch-stats dl > div + div { border-inline-start: 1px solid var(--line); }
-  .launch-stats dl > div:nth-child(-n+2) { border-bottom: 0; }
-  .launch-home .word-band { grid-template-columns: repeat(4,minmax(0,1fr)); }
+          .launch-home .word-band { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
 @media (max-width: 760px) {
   .nav { gap: .5rem; }
@@ -501,3 +489,23 @@ body{font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6}
   .case-stage .case-switch-indicator { transition: none; }
   .nav-shell.scrolled .nav { transform: none; }
 }
+
+:root{--hl-blue:#2a48d1;--hl-coral:#b8402a;--hl-ochre:#7a5c00}
+[data-theme=dark]{--hl-blue:#9db2ff;--hl-coral:#ff8a78;--hl-ochre:#f2d36b}
+.hl{font-weight:650;color:var(--hl,inherit)}
+h2 .hl{font-weight:inherit}
+.hl--blue{--hl:var(--hl-blue)}.hl--coral{--hl:var(--hl-coral)}.hl--ochre{--hl:var(--hl-ochre)}
+time,.cohort-dates,.apply-rail dl,.apply-figures,.step-count,.apply-progress,
+input[type=tel],.phone-field,.foot small{font-variant-numeric:tabular-nums lining-nums}
+.apply-figures dd{font-family:var(--font-display);font-weight:800}
+
+.launch-home .door time { font-weight: 650; }
+.launch-home .hero-copy { right: 5%; }
+.page-head.contact-head:not(.apply-intro) h1 { font-size: var(--fs-h2); line-height: 1; }
+.student-link { font-size: 1rem; }
+.apply-figures dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.apply-figures dl > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.apply-figures dt { font-size: .82rem; }
+.apply-figures dd { font-size: 1.75rem; margin: 0; }
+.project-card.time { background: #111 url("data:image/webp;base64,UklGRvQAAABXRUJQVlA4IOgAAADQBQCdASocABMAPt1cp06opKMiMBgIARAbiUAW2TGQDOBvvylX9i9OUWqqvtHyJZeJb+Ch/egAAP7r/oFefmysX/IhuEObpHXeggptrY/L2gOTISzy9iQGb2w6BbY9Diq8An9GFpdvDSRhMszkO3JdiXkuHKvv3roFMc3lhZ26haVNH+J+nZ/jQPOy5HO+Snr+YZ954E4LC6Ooaj6rF+KomeGuuNcX0k1ZOv+f7bcqc6qkSLUj+6mO1qPL66D7k3H7zPW2T/d+G6Of7icGootx39XOu8gszXxOBCSfiYaiS4V9J/gTQAAA") center/cover; }
+.project-card.sawa { background: #111 url("data:image/webp;base64,UklGRs4AAABXRUJQVlA4IMIAAAAQBQCdASocABMAPt1ep0yopSOiMAgBEBuJYwCnFCHeztOZb/9J85L5HBIp5yfG3VeAAP7uhCrnEkRlCFLu20V7Q6ID9oAufjcFMtEkx52U+utCn+YMLvfSiK07rCX5dccUsxyT+VCGIaqjRZWbh2H/OsHb/jVnb0VITMeapJdAlyNgfqRl3uLdQW2JYXLDwYUSURrit49RFe/6nhoosPYlBvb5x3JoEXcszIY8RqWVqEBjbLvZ8EL25xIf9TmldHAAAA==") center/cover; }
