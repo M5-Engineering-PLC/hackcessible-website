@@ -15,6 +15,32 @@ test('site-wide routes and contact address stay canonical', async () => {
   assert.match(files[6], /href="\/?cohorts\.html">Cohorts/);
 });
 
+test('search metadata and legacy redirects point to the canonical Hackcessible Kenya pages', async () => {
+  const origin = 'https://www.hackcessible.co.ke/';
+  const sitemap = await read('sitemap.xml');
+  const routes = ['', 'apply', 'cohorts', 'people', 'contact', 'accessibility'];
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]),
+    routes.map(route => origin + route));
+
+  for (const route of routes) {
+    const html = await read((route || 'index') + '.html');
+    const url = origin + route;
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+    assert.match(title, /Hackcessible Kenya/, route);
+    assert.match(html, /<meta name="description" content="[^"]+">/, route);
+    assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), route);
+    assert.ok(html.includes('<meta property="og:url" content="' + url + '">'), route);
+    assert.ok(html.includes('<meta property="og:title" content="' + title + '">'), route);
+  }
+
+  const { redirects } = JSON.parse(await read('vercel.json'));
+  for (const [source, destination] of [['/groups', '/cohorts'], ['/model', '/']]) {
+    assert.deepEqual(redirects.find(redirect => redirect.source === source), { source, destination, permanent: true });
+    const legacyPage = await read(source.slice(1) + '.html');
+    assert.ok(legacyPage.includes('<link rel="canonical" href="' + origin + destination.slice(1) + '">'), source);
+  }
+});
+
 test('reported typography, light theme and footer hover fixes are present', async () => {
   const [home, styles] = await Promise.all([read('index.html'), read('styles.css')]);
   assert.match(home, /<div class="word-band"[^>]*><span>Listen<\/span><span>Co-design<\/span><span>Prototype<\/span><span>Learn<\/span>/);

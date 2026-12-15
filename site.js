@@ -143,50 +143,22 @@ topApply?.addEventListener("pointerenter", event => {
 });
 topApply?.addEventListener("pointerleave", clearSparks);
 
-const routeTitles = new Map([
-  ["/", "Hackcessible"], ["/cohorts", "Cohort 2026"], ["/groups", "Cohort 2026"],
-  ["/people", "People"], ["/contact", "Contact"], ["/apply", "Cohort 27"],
-  ["/accessibility", "Accessibility"]
-]);
-function cleanRoute(pathname) {
-  return pathname.replace(/\.html$/, "").replace(/^\/index$/, "/");
-}
-let veilTimer;
 document.addEventListener("click", event => {
   if (reduceMotion() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const link = event.target.closest("a[href]");
   if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
   const url = new URL(link.href);
-  const route = cleanRoute(url.pathname);
-  const title = routeTitles.get(route);
-  if (!title || url.origin !== location.origin || url.hash || route === cleanRoute(location.pathname)) return;
+  if (url.origin !== location.origin || url.hash || !/^\/apply(?:\.html)?$/.test(url.pathname) || path === "apply.html") return;
 
-  const apply = route === "/apply";
-  const arrow = apply ? link.querySelector(".cta-arrow") : null;
+  const arrow = link.querySelector(".cta-arrow");
   if (arrow && arrow.getClientRects().length && arrow.animate) {
     arrow.animate([{ transform: "translate(0)", opacity: 1 },
       { transform: "translate(42px, -28px) scale(1.12)", opacity: 0 }],
       { duration: 200, easing: "cubic-bezier(.35,0,.65,1)" });
   }
   clearSparks();
-  root.dataset.routeTitle = title;
-  root.dataset.routeMotion = apply ? "launch" : "leaving";
-  clearTimeout(veilTimer);
-  veilTimer = setTimeout(clearRouteMotion, 520);
-  try {
-    sessionStorage.setItem("hk-route-motion", JSON.stringify({ to: route, title, apply, at: Date.now() }));
-  } catch {}
 });
-function clearRouteMotion() {
-  delete root.dataset.routeMotion;
-  delete root.dataset.routeTitle;
-}
-document.addEventListener("focusin", clearRouteMotion);
-addEventListener("pagehide", () => {
-  clearTimeout(veilTimer);
-  clearRouteMotion();
-  clearSparks();
-});
+addEventListener("pagehide", clearSparks);
 
 if (menuLinks) {
   const current = menuLinks.querySelector("[aria-current=page]");

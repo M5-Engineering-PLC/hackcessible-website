@@ -1,6 +1,10 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    { "source": "/groups", "destination": "/cohorts", "permanent": true },
+    { "source": "/model", "destination": "/", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/speculation.json",

@@ -60,19 +60,21 @@ test("bad settings cannot override the system motion preference", () => {
 });
 
 
-test("the arrival veil is one-use and only plays for a fresh matching link", () => {
-  const pending = { to: "/apply", title: "Cohort 27", apply: true, at: Date.now() };
-  const page = openPage(null, false, { pathname: "/apply.html", pending });
-  assert.equal(page.root.dataset.routeMotion, "apply-arrival");
-  assert.equal(page.session.has("hk-route-motion"), false);
-  for (const options of [
-    { pathname: "/people" },
-    { pathname: "/apply", navigationType: "reload" },
-    { pathname: "/apply", navigationType: "back_forward" },
-    { pathname: "/apply", pending: { ...pending, at: 0 } }
-  ]) {
-    const skipped = openPage(null, false, { pending, ...options });
-    assert.equal(skipped.root.dataset.routeMotion, undefined);
+test("legacy session data cannot cover a new page or a history restore", () => {
+  for (const pathname of ["/apply.html", "/people"]) {
+    const pending = { to: pathname.replace(".html", ""), title: "Legacy", apply: pathname === "/apply.html", at: Date.now() };
+    for (const navigationType of ["navigate", "reload", "back_forward", "traverse"]) {
+      const page = openPage(null, false, { pathname, navigationType, pending });
+      assert.equal(page.root.dataset.routeMotion, undefined);
+      assert.equal(page.root.dataset.routeTitle, undefined);
+      assert.equal(page.classes.has("entering"), ["navigate", "reload"].includes(navigationType));
+    }
   }
-  assert.equal(openPage(null, true, { pathname: "/apply", pending }).root.dataset.routeMotion, undefined);
+});
+
+test("navigation cannot create a full-screen veil even if the next request stalls", () => {
+  const site = readFileSync(new URL("../site.js", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(site, /hk-route-motion|dataset\.route(Motion|Title)|data-route-(motion|title)/);
+  assert.doesNotMatch(styles, /data-route-(motion|title)|\.page-wipe/);
 });
