@@ -59,8 +59,8 @@
   }
 
   function contactLink() {
-    const link = node("a", "nbi.cime@aku.edu");
-    link.href = "mailto:nbi.cime@aku.edu";
+    const link = node("a", window.hkContact.address);
+    link.href = window.hkContact.mailto;
     return link;
   }
 

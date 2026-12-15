@@ -7,7 +7,24 @@ var themeButton = '<button class="theme-toggle" type="button" aria-label="Dark m
 var applyLink = '<a class="apply-cta nav-apply" href="/apply.html"'+(path==="apply.html"?' aria-current="page"':'')+'>Apply <span aria-hidden="true">↗</span></a>';
 var mount = document.getElementById("site-nav");
 if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/index.html" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div>';
-var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a></div><div><strong>Contact</strong><a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
+const CONTACT = {
+  MAILBOX_LIVE: false,
+  MAILBOX: "hello@hackcessible.co.ke",
+  CIME: "nbi.cime@aku.edu",
+  M5_CONTACT_EMAIL: "m5engineeringllc26@gmail.com"
+};
+const address = CONTACT.MAILBOX_LIVE ? CONTACT.MAILBOX : CONTACT.CIME;
+const copies = [CONTACT.MAILBOX_LIVE && CONTACT.CIME, CONTACT.M5_CONTACT_EMAIL].filter(Boolean);
+const mailto = "mailto:" + address + (copies.length ? "?cc=" + copies.join(",") : "");
+window.hkContact = { address, mailto };
+document.querySelectorAll('a[href^="mailto:"]').forEach(function (link) {
+  const params = new URLSearchParams(link.search);
+  params.delete("cc");
+  link.href = mailto + (params.size ? (copies.length ? "&" : "?") + params.toString().replaceAll("+", "%20") : "");
+  if (link.textContent === CONTACT.CIME || link.textContent === CONTACT.MAILBOX) link.textContent = address;
+});
+
+var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
 /* Footer social links. Each opens in a new tab, which screen readers are told about;
    icons are decorative so the visible name is the accessible name. */
 var socials=[

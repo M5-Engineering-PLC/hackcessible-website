@@ -189,7 +189,7 @@
     { t: "Apply for Cohort 2027", s: "Action", i: "＋", go: "apply.html" },
     { t: "TimeKeeper case study", s: "Case", i: "1", go: "cohorts.html#timekeeper" },
     { t: "Sawa case study", s: "Case", i: "2", go: "cohorts.html#sawa" },
-    { t: "Email nbi.cime@aku.edu", s: "Action", i: "✉", run: function () { location.href = "mailto:nbi.cime@aku.edu"; } }
+    { t: "Email " + window.hkContact.address, s: "Action", i: "✉", run: function () { location.href = window.hkContact.mailto; } }
   ];
   var shown = actions.slice();
   var pick = 0;

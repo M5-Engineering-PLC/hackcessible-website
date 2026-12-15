@@ -54,6 +54,38 @@ function validate(body) {
   return { errors, row };
 }
 
+async function sendConfirmation(row) {
+  const { RESEND_API_KEY, MAIL_FROM, MAIL_REPLY_TO, MAIL_BCC } = process.env;
+  if (!RESEND_API_KEY || !MAIL_FROM || !MAIL_REPLY_TO) return;
+
+  const answers = Object.entries(row)
+    .filter(([key]) => key !== "reference")
+    .map(([key, value]) => {
+      const label = key.replaceAll("_", " ");
+      const answer = Array.isArray(value) ? value.join(", ") : value;
+      return label[0].toUpperCase() + label.slice(1) + ": " + (answer || "No answer");
+    });
+  const text = [
+    "Thank you for applying to Hackcessible Kenya Cohort 2027.",
+    "Your reference is " + row.reference + ".",
+    "We are reviewing applications. We?ll email you before the cohort starts on 25 January 2027. Shortlisted applicants will receive the dates for the three in-person days.",
+    "Your answers",
+    ...answers
+  ].join("\n\n");
+  const escaped = text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    signal: AbortSignal.timeout(4000),
+    headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: MAIL_FROM, to: [row.email], reply_to: MAIL_REPLY_TO, bcc: MAIL_BCC ? [MAIL_BCC] : undefined,
+      subject: "Hackcessible Kenya received your Cohort 2027 application",
+      text, html: "<p>" + escaped.replaceAll("\n\n", "</p><p>").replaceAll("\n", "<br>") + "</p>"
+    })
+  });
+  if (!response.ok) console.error("apply: confirmation rejected", response.status);
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed" }); }
@@ -104,6 +136,11 @@ module.exports = async function handler(req, res) {
     return res.status(502).json({ error: "Storage unreachable" });
   } finally {
     clearTimeout(timer);
+  }
+  try {
+    await sendConfirmation(row);
+  } catch (error) {
+    console.error("apply: confirmation failed", error?.name);
   }
   return res.status(201).json({ ok: true, reference });
 };

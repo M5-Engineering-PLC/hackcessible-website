@@ -131,3 +131,61 @@ test("phone field accepts Kenyan numbers pasted with +254, 254 or a trunk 0", ()
   }
   assert.equal(format("+254 0112 345 678"), "112 345 678");
 });
+
+test("only new, stored applications get a receipt and delivery cannot undo storage", async t => {
+  const handler = require("../api/apply.js");
+  const env = { APPLY_WEBHOOK_URL: "https://example.org/exec", APPLY_WEBHOOK_SECRET: "test", MAIL_FROM: "sender@example.org", MAIL_REPLY_TO: "team@example.org" };
+  const before = process.env;
+  process.env = env;
+  t.after(() => { process.env = before; });
+  const body = {
+    full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
+    institution: "Test College", programme: "Design", year_of_study: "2nd year",
+    motivation: "I want to learn how to prototype with <co-designers> & students.", availability: "yes", consent: "yes",
+    skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo"
+  };
+  const request = { method: "POST", headers: { "content-type": "application/json" }, body };
+  const response = { setHeader() {}, status(code) { this.code = code; return this; }, json(data) { return data; } };
+  const receipts = [];
+  let duplicate = false;
+  const log = t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    const payload = JSON.parse(options.body);
+    if (url === env.APPLY_WEBHOOK_URL) {
+      assert.deepEqual(payload.application.skills, ["Other: Sewing"]);
+      assert.equal(payload.application.heard_from, "Friend: Jo");
+      return Response.json({ ok: true, reference: payload.application.reference, duplicate });
+    }
+    receipts.push({ url, auth: options.headers.Authorization, ...payload });
+    if (receipts.length === 2) return new Response(null, { status: 503 });
+    if (receipts.length === 3) throw new Error("Offline");
+    return Response.json({ id: "sent" });
+  });
+  const submit = async () => {
+    const result = await handler(request, response);
+    assert.equal(response.code, duplicate ? 200 : 201);
+    return result.reference;
+  };
+  await submit();
+  assert.equal(receipts.length, 0);
+  env.RESEND_API_KEY = "test-key";
+  duplicate = true;
+  await submit();
+  assert.equal(receipts.length, 0);
+  duplicate = false;
+  const reference = await submit();
+  const [mail] = receipts;
+  assert.equal(mail.url, "https://api.resend.com/emails");
+  assert.equal(mail.auth, "Bearer test-key");
+  assert.equal(mail.from, env.MAIL_FROM);
+  assert.equal(mail.reply_to, env.MAIL_REPLY_TO);
+  assert.deepEqual(mail.to, [body.email]);
+  assert.equal(mail.bcc, undefined);
+  assert.ok(mail.text.includes(reference) && mail.text.includes(body.motivation));
+  assert.ok(mail.html.includes("&lt;co-designers&gt; &amp; students"));
+  env.MAIL_BCC = "copy@example.org";
+  await submit();
+  assert.deepEqual(receipts[1].bcc, [env.MAIL_BCC]);
+  await submit();
+  assert.equal(log.mock.callCount(), 2);
+});

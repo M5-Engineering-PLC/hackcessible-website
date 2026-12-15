@@ -22,3 +22,16 @@ The public site is on **hackcessible.co.ke**. Its authoritative DNS uses Vercel.
 - Confirm a preview application reaches the configured Google Sheet and its profile PDF appears in Drive. Use a controlled test address with the programme team’s permission.
 - Confirm Preview and Production use the intended Apps Script deployment and Vercel environment variables. The browser retry path preserves answers when storage is unavailable.
 - Check Google Apps Script execution time and error rates during the launch. PDF generation and Sheets remain subject to the owner account’s [Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas).
+
+## Application confirmations and contact links
+
+Set these server-only environment variables in the intended Vercel environment. Leave them unset to keep confirmations off.
+
+- `RESEND_API_KEY` authorizes the Resend HTTP API.
+- `MAIL_FROM` sets the verified sender, for example `Hackcessible Kenya <hello@hackcessible.co.ke>`.
+- `MAIL_REPLY_TO` must point to a monitored inbox.
+- `MAIL_BCC` optionally receives a full copy, including access needs. Use only an authorized programme inbox.
+
+Keep tracking disabled in Resend. The endpoint sends one receipt after storage acknowledges a new reference. It skips duplicates and logs delivery errors without changing the submission result.
+
+In `site.js`, keep `CONTACT.MAILBOX_LIVE` false until hello@hackcessible.co.ke can receive mail. Links currently go to nbi.cime@aku.edu and copy `M5_CONTACT_EMAIL` (m5engineeringllc26@gmail.com). Once delivery is verified, switch the flag to true and update the static HTML mailto fallbacks to address hello@hackcessible.co.ke and copy both CIME and M5. Keep any subject and body parameters.
