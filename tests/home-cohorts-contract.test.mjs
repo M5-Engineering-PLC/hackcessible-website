@@ -83,34 +83,10 @@ test('People carousel reveals roles on hover and shows the Sheffield crest', asy
   assert.match(styles, /\.person-pop\.show\{opacity:1/);
 });
 
-test('Site-wide motion: SPA-lite transitions with route veil header overdrop and liquid glass nav', async () => {
-  const [js, styles] = await Promise.all([read('site.js'), read('styles.css')]);
-
-  // SPA-lite navigation with route-veil header overdrop.
-  assert.match(js, /page-exit/);
-  assert.match(js, /page-enter-start/);
-  assert.match(js, /navigate\(/);
-  assert.match(js, /route-veil/);
-  // Word-by-word reveal still present.
-  assert.match(js, /className="rw"/);
-  // Navbar shrink on scroll.
+test('motion leaves route history to the browser and honors reduced motion', async () => {
+  const [home, js, styles] = await Promise.all([read('index.html'), read('site.js'), read('enhancements.css')]);
+  assert.doesNotMatch(home, /id="intro"/);
+  assert.doesNotMatch(js, /popstate|history\.pushState|addEventListener\("wheel"/);
   assert.match(js, /navShell\.classList\.toggle\("scrolled"/);
-  // Liquid glass nav: specular sheen, glass tokens, 980px scrolled.
-  assert.match(styles, /--glass-bg:/);
-  assert.match(styles, /--glass-specular:/);
-  assert.match(styles, /\.nav::before\{/);
-  assert.match(styles, /\.nav-shell\.scrolled \.nav\{[^}]*max-width:980px/);
-  // Page transitions & route veil CSS.
-  assert.match(styles, /\.page-exit\{opacity:0/);
-  assert.match(styles, /\.route-veil\{position:fixed/);
-  // Dark mode palette & radial background gradient.
-  assert.match(styles, /radial-gradient/);
-  assert.match(styles, /\.page-enter-start\{opacity:0/);
-  // Word reveal CSS.
-  assert.match(styles, /\.rw\{display:inline-block;opacity:0/);
-  // Cursor shrunk; nav-link hover no longer a full black fill.
-  assert.match(styles, /\.pointer\{[^}]*width:12px;height:12px/);
-  assert.match(styles, /\.nav-link:hover\{background:color-mix/);
-  // No custom scroll hijack.
-  assert.doesNotMatch(js, /addEventListener\("wheel"/);
+  assert.match(styles, /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{ navigation: auto; \}/);
 });

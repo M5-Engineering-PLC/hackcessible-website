@@ -6,7 +6,7 @@
    Needs two Vercel environment variables (server-only, never sent to the browser):
      APPLY_WEBHOOK_URL     the Apps Script web app URL (ends in /exec)
      APPLY_WEBHOOK_SECRET  the shared secret that setup() printed
-   Without them the endpoint answers 503 and the form offers an email fallback. */
+   Without them the endpoint answers 503 and the browser keeps the draft. */
 
 const crypto = require("crypto");
 
@@ -62,7 +62,7 @@ module.exports = async function handler(req, res) {
   }
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
-  if (!body || typeof body !== "object" || JSON.stringify(body).length > 12000) return res.status(400).json({ errors: ["The application could not be read"] });
+  if (!body || typeof body !== "object" || Array.isArray(body) || JSON.stringify(body).length > 12000) return res.status(400).json({ errors: ["The application could not be read"] });
 
   const reference = "HK27-" + crypto.randomBytes(3).toString("hex").toUpperCase();
   /* Honeypot: bots fill every field. Pretend success, store nothing. */
@@ -75,22 +75,28 @@ module.exports = async function handler(req, res) {
   if (!url || !secret) return res.status(503).json({ error: "Applications are not connected yet" });
 
   row.reference = reference;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
   try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25000);
     /* Apps Script answers with a redirect to its output; fetch follows it. */
     const r = await fetch(url, {
       method: "POST", redirect: "follow", signal: ctrl.signal,
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ secret, application: row })
     });
-    clearTimeout(timer);
-    const out = await r.json().catch(() => ({}));
-    if (out.duplicate) return res.status(200).json({ ok: true, duplicate: true, reference: "already received" });
-    if (!r.ok || !out.ok) { console.error("apply: sheet error", r.status, out.error); return res.status(502).json({ error: "Storage error" }); }
-  } catch (e) {
-    console.error("apply: sheet unreachable", e && e.message);
+    const out = await r.json();
+    if (r.ok && out?.ok === true && out.duplicate === true) {
+      return res.status(200).json({ ok: true, duplicate: true, reference: "already received" });
+    }
+    if (!r.ok || out?.ok !== true || out.reference !== reference) {
+      console.error("apply: storage did not acknowledge the reference", r.status);
+      return res.status(502).json({ error: "Storage error" });
+    }
+  } catch (error) {
+    console.error("apply: storage request failed", error?.name);
     return res.status(502).json({ error: "Storage unreachable" });
+  } finally {
+    clearTimeout(timer);
   }
   return res.status(201).json({ ok: true, reference });
 };
