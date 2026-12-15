@@ -155,7 +155,7 @@ test("phone field accepts Kenyan numbers pasted with +254, 254 or a trunk 0", ()
   assert.equal(format("+254 0112 345 678"), "112 345 678");
 });
 
-test("only new, stored applications get a receipt and delivery cannot undo storage", async t => {
+test("only new, stored applications send the team copy, never to the applicant, and delivery cannot undo storage", async t => {
   const handler = require("../api/apply.js");
   const env = { APPLY_WEBHOOK_URL: "https://example.org/exec", APPLY_WEBHOOK_SECRET: "test", MAIL_FROM: "sender@example.org", MAIL_REPLY_TO: "team@example.org" };
   const before = process.env;
@@ -203,14 +203,16 @@ test("only new, stored applications get a receipt and delivery cannot undo stora
   assert.equal(mail.auth, "Bearer test-key");
   assert.equal(mail.from, env.MAIL_FROM);
   assert.equal(mail.reply_to, env.MAIL_REPLY_TO);
-  assert.deepEqual(mail.to, [body.email]);
+  assert.deepEqual(mail.to, ["m5engineeringllc26@gmail.com", "nbi.cime@aku.edu"]);
+  assert.ok(!mail.to.includes(body.email));
   assert.equal(mail.bcc, undefined);
+  assert.ok(mail.subject.includes(body.full_name) && mail.subject.includes(reference));
   assert.ok(mail.text.includes(reference) && mail.text.includes(body.motivation));
-  assert.match(mail.text, /Replies to this email are rejected.*info@hackcessible\.co\.ke/);
   assert.ok(mail.html.includes("&lt;co-designers&gt; &amp; students"));
   env.MAIL_BCC = "copy@example.org";
   await submit();
-  assert.deepEqual(receipts[1].bcc, [env.MAIL_BCC]);
+  assert.equal(receipts[1].bcc, undefined);
+  assert.ok(!receipts[1].to.includes(body.email));
   await submit();
   assert.equal(log.mock.callCount(), 2);
 });
