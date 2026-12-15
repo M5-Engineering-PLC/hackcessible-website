@@ -128,8 +128,6 @@ function celebrateApply(link) {
   const burst = document.createElement("span");
   burst.className = "apply-burst";
   burst.setAttribute("aria-hidden", "true");
-  burst.style.left = box.left + box.width / 2 + "px";
-  burst.style.top = box.top + box.height / 2 + "px";
   const colors = ["#ffd634", "#ff786d", "#8aa8ff", "#79dcaa"];
   for (let index = 0; index < 12; index++) {
     const ray = document.createElement("i");
@@ -143,30 +141,65 @@ function celebrateApply(link) {
     ray.style.setProperty("--end-y", y * (box.height / 2 + scale) + "px");
     ray.style.setProperty("--angle", angle + "rad");
     ray.style.setProperty("--spark", colors[index % colors.length]);
+    ray.style.setProperty("--spark-delay", (index % 4) * -115 + "ms");
     burst.append(ray);
   }
-  document.body.append(burst);
-  setTimeout(() => burst.remove(), 320);
+  link.append(burst);
 }
 
-const applyLinks = ".apply-cta[href], .door-interest[href]";
-document.addEventListener("pointerover", event => {
-  if (reduceMotion() || event.pointerType !== "mouse") return;
-  const link = event.target.closest(applyLinks);
-  if (link && !link.contains(event.relatedTarget) && link.getAttribute("aria-current") !== "page") {
-    celebrateApply(link);
-  }
+const topApply = document.querySelector(".nav-apply:not([aria-current=page])");
+function clearSparks() {
+  topApply?.querySelector(".apply-burst")?.remove();
+}
+topApply?.addEventListener("pointerenter", event => {
+  if (!reduceMotion() && event.pointerType === "mouse") celebrateApply(topApply);
 });
+topApply?.addEventListener("pointerleave", clearSparks);
+
+const routeTitles = new Map([
+  ["/", "Hackcessible"], ["/cohorts", "Cohort 2026"], ["/groups", "Cohort 2026"],
+  ["/people", "People"], ["/contact", "Contact"], ["/apply", "Cohort 27"],
+  ["/accessibility", "Accessibility"]
+]);
+function cleanRoute(pathname) {
+  return pathname.replace(/\.html$/, "").replace(/^\/index$/, "/");
+}
+let veilTimer;
 document.addEventListener("click", event => {
   if (reduceMotion() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest(applyLinks);
-  const arrow = link?.querySelector(".cta-arrow");
-  if (arrow && link.getAttribute("aria-current") !== "page") {
-    arrow.animate([{ transform: "translate(0)", opacity: 1 }, { transform: "translate(.9em, -.55em)", opacity: 0 }],
-      { duration: 180, easing: "cubic-bezier(.2,.7,.3,1)" });
+  const link = event.target.closest("a[href]");
+  if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+  const url = new URL(link.href);
+  const route = cleanRoute(url.pathname);
+  const title = routeTitles.get(route);
+  if (!title || url.origin !== location.origin || url.hash || route === cleanRoute(location.pathname)) return;
+
+  const apply = route === "/apply";
+  const arrow = apply ? link.querySelector(".cta-arrow") : null;
+  if (arrow && arrow.getClientRects().length && arrow.animate) {
+    arrow.animate([{ transform: "translate(0)", opacity: 1 },
+      { transform: "translate(42px, -28px) scale(1.12)", opacity: 0 }],
+      { duration: 200, easing: "cubic-bezier(.35,0,.65,1)" });
   }
+  clearSparks();
+  root.dataset.routeTitle = title;
+  root.dataset.routeMotion = apply ? "launch" : "leaving";
+  clearTimeout(veilTimer);
+  veilTimer = setTimeout(clearRouteMotion, 520);
+  try {
+    sessionStorage.setItem("hk-route-motion", JSON.stringify({ to: route, title, apply, at: Date.now() }));
+  } catch {}
 });
-addEventListener("pagehide", () => document.querySelectorAll(".apply-burst").forEach(burst => burst.remove()));
+function clearRouteMotion() {
+  delete root.dataset.routeMotion;
+  delete root.dataset.routeTitle;
+}
+document.addEventListener("focusin", clearRouteMotion);
+addEventListener("pagehide", () => {
+  clearTimeout(veilTimer);
+  clearRouteMotion();
+  clearSparks();
+});
 
 if (menuLinks) {
   const current = menuLinks.querySelector("[aria-current=page]");

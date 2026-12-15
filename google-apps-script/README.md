@@ -8,19 +8,13 @@ Drive locations (in Munene's Drive, under Projects › Hackcessible):
   - Sheet **Hackcessible Cohort 2027 applications**: one row per applicant, with a Status dropdown, a Reviewer notes column, and filters.
   - Folder **Applicant profiles (PDF)**: one PDF per applicant, linked from the row.
 
-## One-time setup (about 10 minutes)
+## One-time setup
 
-1. Open the sheet. Go to **Extensions › Apps Script**, delete the sample code and paste in `Code.gs`. Save.
-2. In the function menu choose **setup**, then click **Run**. Approve the permissions (Sheets, Drive, and Mail if you want notifications).
-   - setup formats the sheet and creates a shared secret.
-   - Copy the secret from **View › Logs**.
-3. Click **Deploy › New deployment**. Choose the type **Web app**, set **Execute as: Me** and **Who has access: Anyone**, then click **Deploy**. Copy the web app URL, which ends in `/exec`.
-4. In Vercel, go to project **hackcessible › Settings › Environment Variables** and add two variables for Production and Preview:
-   - `APPLY_WEBHOOK_URL`: the `/exec` URL
-   - `APPLY_WEBHOOK_SECRET`: the secret from step 2
-5. Redeploy. Submit a test application on the preview and check that a row and a PDF appear.
-6. Optional: to get an email for each application, add the Script Property `NOTIFY_EMAIL` (**Project Settings › Script Properties**).
+1. Open the [cohort application spreadsheet](https://docs.google.com/spreadsheets/d/1ZAs-JuXSj5gKiVRadXxX3ZYuiueOg7bwg2ZzX4jLVvU/edit?gid=1021745746#gid=1021745746). Use **Extensions > Apps Script**, replace the starter code with `Code.gs` from this directory and save it. The script targets the existing tab by ID and checks its headers before applying setup.
+2. Select **setup**, click **Run** and authorize access with the account that will own the deployment. That account needs access to the workbook and PDF folder. In **Project Settings > Script properties**, locate `SHARED_SECRET`.
+3. Choose **Deploy > New deployment > Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone** so the Vercel server can reach it. Copy the web app URL ending in `/exec`. Keep the Sheet private. The deployed endpoint checks the shared secret before it reads or writes.
+4. In Vercel project **hackcessible**, add `APPLY_WEBHOOK_URL` and `APPLY_WEBHOOK_SECRET` to **Production**. Enter the `/exec` URL and the matching value from Script properties. Keep the secret in the dashboard or use Codex's secure secret form.
+5. Redeploy. A GET request to `/api/apply` should return `{"configured":true}`. To verify the actual connection without writing an application, send an authenticated JSON POST with `probe: true` and `secret` directly to the Apps Script endpoint from a secure environment. Expect `{"ok":true}`.
+6. On a test deployment wired to a test Sheet, verify that a complete application adds one row and that the applicant sees a reference. The production Sheet is the authoritative record. PDF and team notification failures are logged separately after the row is saved.
 
-"Anyone" only means the URL can be called. The script ignores any request without the secret, and the secret lives only in Vercel and in Script Properties.
-
-If you change `Code.gs`, use **Deploy › Manage deployments › Edit › New version**. That keeps the same URL.
+Use **Deploy > Manage deployments > Edit > New version** for later Apps Script updates to retain the existing URL.

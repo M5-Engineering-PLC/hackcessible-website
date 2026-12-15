@@ -12,18 +12,29 @@
  * Setup is in google-apps-script/README.md.
  */
 
-var SHEET_NAME = "Applications";
+var SPREADSHEET_ID = "1ZAs-JuXSj5gKiVRadXxX3ZYuiueOg7bwg2ZzX4jLVvU";
+var APPLICATIONS_TAB_ID = 1021745746;
 var PDF_FOLDER_ID = "15kKnTTzH0-oE5BgqVjZsYdVVxjGwUvNR"; // Hackcessible > Cohort 2027 applications > Applicant profiles (PDF)
 var STATUSES = ["New", "Shortlisted", "Interview", "Offered", "Accepted", "Declined", "Withdrawn"];
 var HEADERS = ["Submitted", "Reference", "Status", "Reviewer notes", "Profile PDF", "Full name", "Email", "Phone", "Gender",
   "Institution", "Course", "Year of study", "Skills", "Links", "Why Hackcessible", "Experience", "Availability",
   "Access needs", "Heard from", "Consent at"];
 
-/** Run once from the editor: names the tab, styles the header, adds the Status dropdown and filters. */
+function applicationTab() {
+  var spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var tab = spreadsheet.getSheets().find(function (sheet) { return sheet.getSheetId() === APPLICATIONS_TAB_ID; });
+  if (!tab) throw new Error("The configured applications tab is missing.");
+  return tab;
+}
+
+/** Run once from the editor as the account deploying the web app. */
 function setup() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0].setName(SHEET_NAME);
-  sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#10131a").setFontColor("#ffffff");
+  var sh = applicationTab();
+  var header = sh.getRange(1, 1, 1, HEADERS.length);
+  if (JSON.stringify(header.getValues()[0]) !== JSON.stringify(HEADERS)) {
+    throw new Error("The applications tab headers do not match. No cells were changed.");
+  }
+  header.setFontWeight("bold").setBackground("#10131a").setFontColor("#ffffff");
   sh.setFrozenRows(1);
   sh.setFrozenColumns(2);
   var rule = SpreadsheetApp.newDataValidation().requireValueInList(STATUSES, true).setAllowInvalid(false).build();
@@ -40,7 +51,6 @@ function setup() {
   if (!PropertiesService.getScriptProperties().getProperty("SHARED_SECRET")) {
     PropertiesService.getScriptProperties().setProperty("SHARED_SECRET", Utilities.getUuid() + Utilities.getUuid().slice(0, 8));
   }
-  Logger.log("Shared secret (paste into Vercel as APPLY_WEBHOOK_SECRET): " + PropertiesService.getScriptProperties().getProperty("SHARED_SECRET"));
 }
 
 function doPost(e) {
@@ -48,12 +58,17 @@ function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: "bad json" }); }
   var secret = PropertiesService.getScriptProperties().getProperty("SHARED_SECRET");
-  if (!secret || body.secret !== secret) return out({ ok: false, error: "unauthorised" });
-  var a = body.application || {};
+  if (!secret || !body || body.secret !== secret) return out({ ok: false, error: "unauthorised" });
+  if (body.probe === true) {
+    var headers = applicationTab().getRange(1, 1, 1, HEADERS.length).getValues()[0];
+    return out({ ok: JSON.stringify(headers) === JSON.stringify(HEADERS) });
+  }
+  var a = body.application;
+  if (!a || !a.email || !a.reference) return out({ ok: false, error: "missing application" });
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    var sh = applicationTab();
     var last = sh.getLastRow();
     if (last > 1) {
       var emails = sh.getRange(2, 7, last - 1, 1).getValues().map(function (r) { return String(r[0]).toLowerCase(); });
@@ -67,10 +82,14 @@ function doPost(e) {
     row = row.map(function (v) { return typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v; });
     sh.appendRow(row);
     var r = sh.getLastRow();
-    if (links.length) sh.getRange(r, 14).setRichTextValue(richLinks(links));
-    var pdf = makePdf(a, links);
-    sh.getRange(r, 5).setRichTextValue(SpreadsheetApp.newRichTextValue().setText("Open PDF").setLinkUrl(pdf.getUrl()).build());
-    notify(a, pdf, sh.getParent().getUrl());
+    try {
+      if (links.length) sh.getRange(r, 14).setRichTextValue(richLinks(links));
+      var pdf = makePdf(a, links);
+      sh.getRange(r, 5).setRichTextValue(SpreadsheetApp.newRichTextValue().setText("Open PDF").setLinkUrl(pdf.getUrl()).build());
+      notify(a, pdf, sh.getParent().getUrl());
+    } catch (err) {
+      console.error("Application saved, follow-up failed: " + a.reference);
+    }
     return out({ ok: true, reference: a.reference });
   } catch (err) {
     console.error(err);

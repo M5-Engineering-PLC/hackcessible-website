@@ -8,6 +8,7 @@
   const stages = [...form.querySelectorAll("[data-stage]")];
   const reviewIndex = stages.length - 1;
   const review = document.getElementById("applyReview");
+  const availabilityNotice = document.getElementById("applyAvailability");
   const required = form.querySelector(".apply-required");
   const status = document.getElementById("applyStatus");
   const errorSummary = document.getElementById("applyErrors");
@@ -502,6 +503,13 @@
         return;
       }
 
+      if (response.status === 503 && body?.error === "Applications are not connected yet") {
+        const message = node("p", "Your answers are still here. For help applying while online submissions are unavailable, email ");
+        message.append(contactLink(), ".");
+        if (form.isConnected) showResult("is-error", "Online submissions are temporarily unavailable", message);
+        return;
+      }
+
       const reference = typeof body?.reference === "string" ? body.reference : "";
       const duplicate = body?.duplicate === true;
       const knownReference = /^HK27-[A-F0-9]{6}$/.test(reference);
@@ -530,12 +538,22 @@
     }
   }
 
+  async function checkAvailability() {
+    try {
+      const response = await fetch(form.action);
+      if (response.status !== 503 || (await response.json()).configured !== false) return;
+      availabilityNotice.replaceChildren("Online submissions are temporarily unavailable. You can keep a draft here or email ", contactLink(), " for help applying.");
+      availabilityNotice.hidden = false;
+    } catch {}
+  }
+
   function loadApplication() {
     restoreDraft();
     syncFollowUps();
     syncPhone();
     paintCount();
     showStage(stageIndex, false);
+    checkAvailability();
   }
   if (document.prerendering) document.addEventListener("prerenderingchange", loadApplication, { once: true });
   else loadApplication();

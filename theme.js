@@ -40,6 +40,23 @@
   var navigationType = window.navigation?.activation?.navigationType || performance.getEntriesByType("navigation")[0]?.type;
   if (!reduceMotion() && !["traverse", "back_forward"].includes(navigationType)) root.classList.add("entering");
 
+  function playArrivalVeil() {
+    if (document.prerendering || reduceMotion()) return;
+    try {
+      const pending = JSON.parse(sessionStorage.getItem("hk-route-motion"));
+      if (!pending) return;
+      sessionStorage.removeItem("hk-route-motion");
+      const route = location.pathname.replace(/\.html$/, "").replace(/^\/index$/, "/");
+      const type = window.navigation?.activation?.navigationType || navigationType;
+      if (["reload", "traverse", "back_forward"].includes(type) || pending.to !== route || Date.now() - pending.at > 12000) return;
+      root.dataset.routeTitle = pending.title;
+      root.dataset.routeMotion = pending.apply ? "apply-arrival" : "arrival";
+    } catch {}
+  }
+
+  playArrivalVeil();
+  if (document.prerendering) document.addEventListener("prerenderingchange", playArrivalVeil, { once: true });
+
   var device = matchMedia("(prefers-color-scheme: dark)");
   var preference;
   try { preference = localStorage.getItem("hk-theme"); } catch (error) {}

@@ -97,6 +97,14 @@ test("apply succeeds only when storage acknowledges that application", async (t)
     status(status) { result = { status }; return this; },
     json(body) { result.body = body; }
   };
+  await handler({ method: "GET" }, response);
+  assert.deepEqual(result, { status: 200, body: { configured: true } });
+  delete process.env.APPLY_WEBHOOK_SECRET;
+  await handler({ method: "GET" }, response);
+  assert.deepEqual(result, { status: 503, body: { configured: false } });
+  await handler(request, response);
+  assert.equal(result.status, 503);
+  process.env.APPLY_WEBHOOK_SECRET = "test-only";
   let upstream = { ok: true, reference: "HK27-000000" };
   t.mock.method(console, "error", () => {});
   t.mock.method(globalThis, "fetch", async (_, options) => {
@@ -189,4 +197,37 @@ test("only new, stored applications get a receipt and delivery cannot undo stora
   assert.deepEqual(receipts[1].bcc, [env.MAIL_BCC]);
   await submit();
   assert.equal(log.mock.callCount(), 2);
+});
+
+test("the sheet probe writes nothing and a PDF failure cannot undo a saved application", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const source = readFileSync(new URL("../google-apps-script/Code.gs", import.meta.url), "utf8");
+  const rows = [];
+  const sheet = {
+    getSheetId: () => 1021745746,
+    getRange: () => ({ getValues: () => [context.HEADERS] }),
+    getLastRow: () => rows.length + 1,
+    appendRow: row => rows.push(row)
+  };
+  const context = {
+    console: { error() {} },
+    SpreadsheetApp: {
+      openById(id) {
+        assert.equal(id, "1ZAs-JuXSj5gKiVRadXxX3ZYuiueOg7bwg2ZzX4jLVvU");
+        return { getSheets: () => [sheet] };
+      }
+    },
+    ContentService: { MimeType: { JSON: "application/json" }, createTextOutput: body => ({ setMimeType: () => JSON.parse(body) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: () => "test-only" }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }
+  };
+  runInNewContext(source, context);
+  context.makePdf = () => { throw new Error("PDF unavailable"); };
+  const post = body => context.doPost({ postData: { contents: JSON.stringify(body) } });
+  assert.deepEqual(post({ secret: "wrong", probe: true }), { ok: false, error: "unauthorised" });
+  assert.deepEqual(post({ secret: "test-only", probe: true }), { ok: true });
+  assert.equal(rows.length, 0);
+  assert.deepEqual(post({ secret: "test-only", application: { reference: "HK27-000001", email: "synthetic@example.com" } }),
+    { ok: true, reference: "HK27-000001" });
+  assert.equal(rows.length, 1);
 });

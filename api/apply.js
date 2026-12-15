@@ -88,7 +88,13 @@ async function sendConfirmation(row) {
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  if (req.method !== "POST") { res.setHeader("Allow", "POST"); return res.status(405).json({ error: "Method not allowed" }); }
+  const url = process.env.APPLY_WEBHOOK_URL?.trim();
+  const secret = process.env.APPLY_WEBHOOK_SECRET?.trim();
+  if (req.method === "GET") {
+    const configured = Boolean(url && secret);
+    return res.status(configured ? 200 : 503).json({ configured });
+  }
+  if (req.method !== "POST") { res.setHeader("Allow", "GET, POST"); return res.status(405).json({ error: "Method not allowed" }); }
   const ct = String(req.headers["content-type"] || "");
   if (!ct.includes("application/json")) return res.status(415).json({ error: "Send JSON" });
   const origin = req.headers.origin;
@@ -106,7 +112,6 @@ module.exports = async function handler(req, res) {
   const { errors, row } = validate(body);
   if (errors.length) return res.status(400).json({ errors });
 
-  const url = process.env.APPLY_WEBHOOK_URL, secret = process.env.APPLY_WEBHOOK_SECRET;
   if (!url || !secret) return res.status(503).json({ error: "Applications are not connected yet" });
 
   row.reference = reference;
