@@ -4,7 +4,7 @@
   form.dataset.bound = "1";
 
   const step = document.getElementById("applyStep");
-  const progress = form.querySelector("progress");
+  const progress = document.querySelector(".apply-progress progress");
   const stages = [...form.querySelectorAll("[data-stage]")];
   const reviewIndex = stages.length - 1;
   const review = document.getElementById("applyReview");
@@ -15,13 +15,28 @@
   const next = document.getElementById("applyNext");
   const submit = document.getElementById("applySubmit");
   const sendingNote = document.getElementById("applySending");
-  const saveOnDevice = document.getElementById("applySave");
   const draftStatus = document.getElementById("applyDraftStatus");
   const clearDraft = document.getElementById("applyClear");
   const phone = form.elements.phone;
-  const prefix = document.getElementById("ap-prefix");
+  const email = form.elements.email;
+  const hint = document.getElementById("emailHint");
+  const announcement = document.getElementById("emailAnnouncement");
+  const domains = ["gmail.com", "yahoo.com", "outlook.com", "icloud.com", "students.ku.ac.ke", "students.uonbi.ac.ke", "aku.edu", "student.jkuat.ac.ke"];
+  let completion = "";
   const institution = form.elements.institution;
-  const suggestions = [...form.querySelectorAll(".apply-suggestions button")];
+  const list = document.getElementById("institutions");
+  const universities = [
+    "Kenyatta University", "University of Nairobi", "Aga Khan University", "Mount Kenya University",
+    "Jomo Kenyatta University of Agriculture and Technology", "Technical University of Kenya",
+    "Kenya Methodist University", "Kenya Highlands University", "KCA University", "Moi University",
+    "Strathmore University", "Egerton University", "Maseno University", "Daystar University",
+    "United States International University Africa", "Catholic University of Eastern Africa",
+    "Technical University of Mombasa", "Masinde Muliro University of Science and Technology",
+    "Dedan Kimathi University of Technology", "Multimedia University of Kenya", "Pwani University",
+    "University of Eldoret", "Kisii University", "Machakos University", "Chuka University",
+    "University of Embu", "Kabarak University", "Riara University", "Africa Nazarene University"
+  ];
+  let activeOption = -1;
   const motivation = form.elements.motivation;
   const count = document.getElementById("ap-motivation-count");
   const draftKey = "hk-apply-2027-draft";
@@ -56,16 +71,46 @@
   }
 
   function syncPhone() {
-    const national = phone.value.replace(/^\s*\+?254[ -]*/, "").replace(/^0(?=[17])/, "");
-    if (national !== phone.value) phone.value = national;
-    prefix.hidden = national.trimStart().startsWith("+");
+    const raw = phone.value;
+    const caret = phone.selectionStart;
+    const digits = raw.replace(/[ ()-]/g, "").replace(/^\+?254|^0/, "");
+    if (/\D/.test(digits)) return;
+    const formatted = digits.replace(/(\d{3})(?=\d)/g, "$1 ");
+    if (formatted === raw) return;
+    const remaining = raw.slice(caret).replace(/\D/g, "").length;
+    phone.value = formatted;
+    let position = formatted.length;
+    for (let count = remaining; count && position; ) {
+      if (formatted[--position] !== " ") count--;
+    }
+    phone.setSelectionRange(position, position);
   }
 
   function phoneNumber() {
     const digits = phone.value.replace(/[ ()-]/g, "");
-    if (!digits || digits.startsWith("+")) return digits;
-    return "+254" + digits.replace(/^0/, "");
+    return digits ? "+254" + digits : "";
   }
+
+  function suggestEmail() {
+    const match = /^([^@\s]+)@([^@\s]*)$/.exec(email.value);
+    const domain = match && domains.find(value => value.startsWith(match[2].toLowerCase()));
+    completion = domain && email === document.activeElement && email.selectionStart === email.value.length
+      ? domain.slice(match[2].length) : "";
+    hint.replaceChildren();
+    if (completion) hint.append(node("span", email.value), completion);
+    announcement.textContent = completion ? domain + ". Press Tab or Right Arrow to accept." : "";
+  }
+
+  email.addEventListener("focus", suggestEmail);
+  email.addEventListener("blur", suggestEmail);
+  email.addEventListener("click", suggestEmail);
+  email.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.shiftKey || !completion || !["Tab", "ArrowRight"].includes(event.key)) return;
+    if (email.selectionStart !== email.value.length || email.value.length + completion.length > email.maxLength) return;
+    event.preventDefault();
+    email.value += completion;
+    email.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 
   function collect() {
     const result = { skills: [], links: [] };
@@ -77,6 +122,9 @@
         result[name] = value;
       }
     }
+    result.full_name = result.first_name + " " + result.last_name;
+    delete result.first_name;
+    delete result.last_name;
     return result;
   }
 
@@ -90,6 +138,13 @@
   }
 
   function fillDraft(answers) {
+    if (typeof answers.full_name === "string") {
+      const [first, ...rest] = answers.full_name.trim().split(/\s+/);
+      answers.first_name = first;
+      answers.last_name = rest.join(" ");
+    }
+    if (answers.gender === "Woman") answers.gender = "Female";
+    if (answers.gender === "Man") answers.gender = "Male";
     for (const group of fields.flat()) {
       const first = group[0];
       const answer = answers[first.name];
@@ -155,57 +210,77 @@
     if (!dirty || submitted) return;
     dirty = false;
 
-    const temporary = draftRecord(false);
-    const persistent = saveOnDevice.checked ? draftRecord(true) : null;
-    const hasAnswers = Object.values((persistent || temporary).answers).some((value) => (
-      Array.isArray(value) ? value.some(Boolean) : Boolean(value)
-    ));
-    const sessionSaved = changeDraft("sessionStorage", hasAnswers ? temporary : null);
-    if (saveOnDevice.checked) {
-      if (changeDraft("localStorage", hasAnswers ? persistent : null)) {
-        draftStatus.textContent = hasAnswers ? "Draft saved in this browser." : "Your draft will be saved here as you answer.";
-        return;
-      }
-      saveOnDevice.checked = false;
-      draftStatus.textContent = sessionSaved
-        ? "This browser could not save your draft for later. Your temporary draft is available in this tab."
-        : "This browser could not save your draft. Keep this page open to keep your answers.";
-      return;
-    }
-    draftStatus.textContent = sessionSaved ? "" : "Temporary saving is unavailable. Keep this page open to keep your answers.";
+    const draft = draftRecord(false);
+    const hasAnswers = Object.values(draft.answers).some(value => Array.isArray(value) ? value.some(Boolean) : Boolean(value));
+    const persistent = changeDraft("localStorage", hasAnswers ? draft : null);
+    const session = changeDraft("sessionStorage", hasAnswers ? draftRecord(true) : null);
+    draftStatus.textContent = !hasAnswers ? "" : persistent ? "Saved on this device" : session ? "Saved in this tab" : "Unable to save draft";
   }
 
   function restoreDraft() {
     const local = readDraft("localStorage");
     const session = readDraft("sessionStorage");
-    const localAnswers = local?.version === 2 && local.answers;
-    saveOnDevice.checked = Boolean(localAnswers);
-    if (localAnswers || session?.answers) {
-      const saved = localAnswers ? local : session;
-      fillDraft(saved.answers);
-      if (Number.isInteger(saved.step)) {
-        stageIndex = Math.max(0, Math.min(reviewIndex, saved.step));
-      }
-      draftStatus.textContent = localAnswers ? "Draft restored from this browser." : "Temporary draft restored from this tab.";
-    } else if (local) {
-      fillDraft(local);
-      syncPhone();
-      saveOnDevice.closest("details").open = true;
-      const copied = changeDraft("sessionStorage", draftRecord(false));
-      const removed = copied && changeDraft("localStorage", null);
-      draftStatus.textContent = removed
-        ? "Earlier draft restored. To keep all your answers after leaving, save this draft on this device."
-        : "Earlier draft restored. To update or clear the stored copy, use the draft controls below.";
-    }
+    const saved = session?.answers ? session : local;
+    if (!saved) return;
+    fillDraft(saved.answers || saved);
+    if (Number.isInteger(saved.step)) stageIndex = Math.max(0, Math.min(reviewIndex, saved.step));
+    draftStatus.textContent = local ? "Saved on this device" : "Saved in this tab";
     form.elements.consent.checked = false;
   }
 
-  function syncInstitution() {
-    const value = institution.value.trim().toLowerCase();
-    for (const button of suggestions) {
-      button.setAttribute("aria-pressed", String(button.value.toLowerCase() === value));
-    }
+  function closeList() {
+    activeOption = -1;
+    list.hidden = true;
+    institution.setAttribute("aria-expanded", "false");
+    institution.removeAttribute("aria-activedescendant");
   }
+
+  function suggestInstitution() {
+    closeList();
+    const query = institution.value.trim().toLowerCase();
+    if (!query || document.activeElement !== institution) return;
+    const matches = universities.filter(name => name.toLowerCase().includes(query)).slice(0, 8);
+    if (!matches.length || matches[0] === institution.value) return;
+    list.replaceChildren(...matches.map((name, index) => {
+      const option = node("li", name);
+      option.id = "institution-" + index;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.addEventListener("click", () => chooseInstitution(option));
+      return option;
+    }));
+    list.hidden = false;
+    institution.setAttribute("aria-expanded", "true");
+  }
+
+  function chooseInstitution(option) {
+    institution.value = option.textContent;
+    institution.dispatchEvent(new Event("input", { bubbles: true }));
+    closeList();
+  }
+
+  list.addEventListener("mousedown", event => event.preventDefault());
+  institution.addEventListener("blur", closeList);
+  institution.addEventListener("focus", suggestInstitution);
+  institution.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    if (event.key === "Escape") return closeList();
+    if (event.key === "Enter" && activeOption >= 0) {
+      event.preventDefault();
+      chooseInstitution(list.children[activeOption]);
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+    if (list.hidden) suggestInstitution();
+    if (list.hidden) return;
+    event.preventDefault();
+    const options = [...list.children];
+    const down = event.key === "ArrowDown";
+    activeOption = down ? (activeOption + 1) % options.length : activeOption <= 0 ? options.length - 1 : activeOption - 1;
+    options.forEach((option, index) => option.setAttribute("aria-selected", String(index === activeOption)));
+    institution.setAttribute("aria-activedescendant", options[activeOption].id);
+    options[activeOption].scrollIntoView({ block: "nearest" });
+  });
 
   function paintCount() {
     const left = motivation.maxLength - motivation.value.length;
@@ -233,10 +308,13 @@
     if (field.type === "radio") return field.validity.valueMissing ? "Choose whether you can take part." : "";
     if (field.required && !value) return field.dataset.missing + ".";
     if (!value) return "";
-    if (field === phone && !/^\+(?:254[17]\d{8}|(?!254)[1-9]\d{6,14})$/.test(value)) {
+    if (field === phone && !/^\+254[17]\d{8}$/.test(value)) {
       return "Enter a mobile number, for example 0712 345 678.";
     }
-    if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
+    if (field.name === "last_name" && form.elements.first_name.value.trim().length + value.length > 119) {
+      return "Use at most 120 characters for your full name.";
+    }
+    if (field === email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
       return "Enter an email address like name@example.com.";
     }
     if (field.type === "url" && (field.validity.typeMismatch || !/^https?:\/\/[^/]/i.test(value))) {
@@ -287,7 +365,7 @@
     errorSummary.textContent = errors.length === 1 ? "Check the highlighted answer." : "Check the " + errors.length + " highlighted answers.";
     errorSummary.hidden = false;
     errorSummary.focus({ preventScroll: true });
-    step.scrollIntoView({ block: "start", behavior: "instant" });
+    form.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   function renderReview() {
@@ -315,7 +393,7 @@
         if (first.type === "radio") {
           value = group.find((field) => field.checked)?.labels[0].textContent.trim() || "";
         }
-        if (first.tagName === "SELECT") value = first.selectedOptions[0]?.textContent || "";
+        if (first.tagName === "SELECT" && value) value = first.selectedOptions[0]?.textContent || "";
         answers.append(node("dt", label), node("dd", value.trim() || "No answer"));
       }
       card.append(row, answers);
@@ -340,7 +418,7 @@
     submit.hidden = !reviewing;
     if (focus) {
       stages[index].querySelector("h2").focus({ preventScroll: true });
-      step.scrollIntoView({ block: "start", behavior: "instant" });
+      form.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }
 
@@ -357,7 +435,7 @@
 
   function setSending(active) {
     sending = active;
-    for (const control of [back, next, submit, saveOnDevice, clearDraft]) control.disabled = active;
+    for (const control of [back, next, submit, clearDraft]) control.disabled = active;
     stages[reviewIndex].inert = active;
     submit.textContent = active ? "Sending…" : "Submit application";
     sendingNote.textContent = active ? "Sending application." : "";
@@ -368,7 +446,7 @@
     status.replaceChildren(node("h2", heading), ...details);
     status.hidden = false;
     status.focus({ preventScroll: true });
-    status.scrollIntoView({ block: "start", behavior: "instant" });
+    status.scrollIntoView({ block: kind === "is-error" ? "nearest" : "start", behavior: "instant" });
   }
 
   function showFailure(errors) {
@@ -420,6 +498,7 @@
       review.replaceChildren();
       if (!form.isConnected) return;
       form.hidden = true;
+      step.textContent = "Application complete";
       const message = node("p");
       if (duplicate) message.append("We kept the application already submitted with this email. To make a change, email ", contactLink(), ".");
       else message.append("Your reference is ", node("strong", reference), ". We’ll contact you by email.");
@@ -434,24 +513,21 @@
     }
   }
 
-  restoreDraft();
-  syncPhone();
-  if (saveOnDevice.checked) saveOnDevice.closest("details").open = true;
-  syncInstitution();
-  paintCount();
-  showStage(stageIndex, false);
+  function loadApplication() {
+    restoreDraft();
+    syncPhone();
+    paintCount();
+    showStage(stageIndex, false);
+  }
+  if (document.prerendering) document.addEventListener("prerenderingchange", loadApplication, { once: true });
+  else loadApplication();
   submit.disabled = false;
   form.inert = false;
 
-  for (const suggestion of suggestions) {
-    suggestion.addEventListener("click", () => {
-      institution.value = suggestion.value;
-      institution.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  }
   form.addEventListener("input", (event) => {
     if (event.target === phone) syncPhone();
-    if (event.target === institution) syncInstitution();
+    if (event.target === institution) suggestInstitution();
+    if (event.target === email) suggestEmail();
     if (event.target === motivation) paintCount();
     if (!event.target.name || ["consent", "website"].includes(event.target.name)) return;
     dirty = true;
@@ -459,15 +535,7 @@
     saveTimer = setTimeout(flushDraft, 200);
   });
   form.addEventListener("change", (event) => {
-    if (event.target === saveOnDevice) {
-      const removing = !saveOnDevice.checked;
-      dirty = true;
-      flushDraft();
-      if (removing && !changeDraft("localStorage", null)) {
-        draftStatus.textContent = "This browser could not remove the saved draft.";
-      }
-    } else if (event.target.name && !["consent", "website"].includes(event.target.name)) {
-      if (event.target === institution) syncInstitution();
+    if (event.target.name && !["consent", "website"].includes(event.target.name)) {
       if (event.target === motivation) paintCount();
       dirty = true;
       flushDraft();
@@ -481,9 +549,9 @@
     const sessionCleared = changeDraft("sessionStorage", null);
     form.reset();
     syncPhone();
-    saveOnDevice.checked = false;
     editing = false;
-    syncInstitution();
+    closeList();
+    suggestEmail();
     paintCount();
     review.replaceChildren();
     showStage(0);
@@ -498,7 +566,7 @@
   });
   next.addEventListener("click", advance);
   form.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing || stageIndex === reviewIndex || !event.target.matches("input:not([type=checkbox]):not([type=radio])")) return;
+    if (event.defaultPrevented || event.key !== "Enter" || event.isComposing || stageIndex === reviewIndex || !event.target.matches("input:not([type=checkbox]):not([type=radio])")) return;
     event.preventDefault();
     if (!sending) advance();
   });

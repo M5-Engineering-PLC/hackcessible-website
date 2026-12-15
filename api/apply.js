@@ -18,7 +18,7 @@ const LIMITS = {
 };
 const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "5th year or above", "Postgraduate", "Recent graduate"];
 const AVAIL = ["yes", "partly", "no"];
-const GENDERS = ["", "Woman", "Man", "Non-binary", "self-described"];
+const GENDERS = ["", "Male", "Female"];
 const SKILLS = ["Electronics or hardware", "Software or coding", "Design or making", "Health or clinical", "Research or writing", "Business or project management"];
 
 function clean(v) { return typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim() : ""; }

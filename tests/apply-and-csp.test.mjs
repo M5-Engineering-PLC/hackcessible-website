@@ -20,10 +20,25 @@ test("every inline script is allowed by a CSP hash (edit an inline script => upd
   }
 });
 
+test("navigation advertises an external prerender ruleset with a browser-readable MIME type", () => {
+  const header = vercel.headers.find(rule => rule.source === "/(.*)").headers.find(item => item.key === "Speculation-Rules");
+  const path = JSON.parse(header.value);
+  const content = vercel.headers.find(rule => rule.source === path).headers.find(item => item.key === "Content-Type");
+  assert.equal(content.value, "application/speculationrules+json");
+  const rules = JSON.parse(readFileSync(new URL(".." + path, import.meta.url)));
+  assert.equal(rules.prerender[0].eagerness, "moderate");
+});
+
 test("apply endpoint validates and normalises applications", () => {
   const { validate } = require("../api/apply.js");
   const good = { full_name: "Wanjiru K", email: "w@example.com", phone: "+254 712 345 678", institution: "KU", programme: "Law",
     year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", consent: "yes", skills: ["Software or coding", "Hacking"] };
+  for (const gender of ["Male", "Female"]) {
+    const result = validate({ ...good, gender });
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.row.gender, gender);
+  }
+  assert.ok(validate({ ...good, gender: "self-described" }).errors.some(message => message.includes("gender")));
   const ok = validate(good);
   assert.deepEqual(ok.errors, []);
   assert.deepEqual(ok.row.skills, ["Software or coding"]);

@@ -2,7 +2,7 @@
 <title>Apply for Cohort 2027 | Hackcessible Kenya</title><meta name="description" content="Apply to join Hackcessible Cohort 2027 in Nairobi: ten weeks, 25 January to 2 April 2027, building assistive technology with people with disabilities."><meta name="theme-color" content="#f7f1e8"><link rel="canonical" href="https://www.hackcessible.co.ke/apply"><meta property="og:type" content="website"><meta property="og:site_name" content="Hackcessible Kenya"><meta property="og:title" content="Apply for Cohort 2027 | Hackcessible Kenya"><meta property="og:description" content="Ten weeks in Nairobi, building assistive technology with people with disabilities. Students from every discipline welcome."><meta property="og:url" content="https://www.hackcessible.co.ke/apply"><meta property="og:image" content="https://www.hackcessible.co.ke/images/site/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Hackcessible Cohort 2026 students and organisers together"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/jakarta-var-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/bricolage-800-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/site.js?v=20261215b" as="script"><link rel="preload" href="/apply-form.js?v=20261215b" as="script"><script src="/theme.js?v=20261215b"></script><link rel="icon" type="image/svg+xml" href="favicon.svg?v=20260803b"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="/site.js?v=20261215b" as="script"><script src="/theme.js?v=20261215b"></script><link rel="icon" type="image/svg+xml" href="favicon.svg?v=20260803b"><link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=20261215b">
   <link rel="stylesheet" href="experience-updates.css?v=20261214">
   <link rel="stylesheet" href="enhancements.css?v=20261215b">
@@ -29,48 +29,46 @@
       </dl>
     </section>
   <p class="apply-note">About 10 minutes. No account needed.</p>
-</header>
-
-<section class="wrap apply-section" aria-label="Cohort 2027 application">
-  <noscript><p class="apply-fallback" id="applyFallback">The online form needs JavaScript. If the form does not load, email <a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a> for help applying.</p></noscript>
-  <div class="apply-status" id="applyStatus" tabindex="-1" hidden></div>
-
-  <form id="applyForm" class="apply-form" method="post" action="/api/apply" novalidate autocomplete="on" inert>
     <div class="apply-progress">
       <p id="applyStep">Step 1 of 5</p>
       <progress max="5" value="1" aria-label="Application progress"></progress>
     </div>
+</header>
+
+<section class="wrap apply-section" aria-label="Cohort 2027 application">
+  <noscript><p class="apply-fallback" id="applyFallback">The online form needs JavaScript. If the form does not load, email <a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a> for help applying.</p></noscript>
+
+  <form id="applyForm" class="apply-form" method="post" action="/api/apply" novalidate autocomplete="on" inert>
     <p class="apply-required">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
     <div class="field-error" id="applyErrors" tabindex="-1" hidden></div>
 
     <section class="apply-stage" data-stage>
       <h2 tabindex="-1" aria-describedby="applyStep">About you</h2>
-      <div class="field"><label for="ap-name">Full name <span aria-hidden="true">*</span></label><input id="ap-name" data-missing="Enter your full name" name="full_name" required autocomplete="name" minlength="2" maxlength="120"></div>
-      <div class="field"><label for="ap-email">Email <span aria-hidden="true">*</span></label><input id="ap-email" data-missing="Enter your email address" name="email" type="email" required autocomplete="email" maxlength="200" inputmode="email"></div>
-      <div class="field">
+      <div class="field short"><label for="ap-first">First name <span aria-hidden="true">*</span></label><input id="ap-first" data-missing="Enter your first name" name="first_name" required autocomplete="given-name" maxlength="118"></div>
+      <div class="field short"><label for="ap-last">Last name <span aria-hidden="true">*</span></label><input id="ap-last" data-missing="Enter your last name" name="last_name" required autocomplete="family-name" maxlength="118"></div>
+      <div class="field short"><label for="ap-email">Email <span aria-hidden="true">*</span></label><div class="email-field"><input id="ap-email" data-missing="Enter your email address" name="email" type="text" autocapitalize="none" spellcheck="false" required autocomplete="email" maxlength="200" inputmode="email" aria-autocomplete="inline"><span id="emailHint" aria-hidden="true"></span></div>
+        <span class="sr-only" id="emailAnnouncement" role="status"></span></div>
+      <div class="field short">
         <label for="ap-phone">Phone <span aria-hidden="true">*</span></label>
         <div class="apply-phone">
           <span id="ap-prefix">+254</span>
-          <input id="ap-phone" data-missing="Enter your phone number" name="phone" type="tel" required autocomplete="tel" maxlength="30" aria-describedby="ap-prefix ap-phone-hint">
+          <input id="ap-phone" data-missing="Enter your phone number" name="phone" type="tel" required autocomplete="tel" maxlength="30" aria-describedby="ap-prefix">
         </div>
-        <p class="hint" id="ap-phone-hint">Example: 0712 345 678</p>
       </div>
       <div class="field"><label for="ap-gender">Gender (optional)</label><p class="hint" id="ap-gender-hint">We ask only to keep our commitment that at least half of places go to young women.</p>
-        <select id="ap-gender" name="gender" data-private autocomplete="off" aria-describedby="ap-gender-hint"><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Non-binary</option><option value="self-described">I describe myself another way</option></select></div>
+        <select id="ap-gender" name="gender" data-private autocomplete="off" aria-describedby="ap-gender-hint"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
     </section>
 
     <section class="apply-stage" data-stage hidden>
       <h2 tabindex="-1" aria-describedby="applyStep">Your studies</h2>
-      <div class="field"><label for="ap-institution">Institution <span aria-hidden="true">*</span></label><input id="ap-institution" data-missing="Enter your institution" name="institution" required autocomplete="organization" minlength="2" maxlength="160" aria-describedby="ap-institution-hint">
-      <p class="hint" id="ap-institution-hint">Type any institution or choose a suggestion below.</p>
-      <div class="apply-suggestions" role="group" aria-label="Institution suggestions">
-        <button type="button" aria-pressed="false" value="Aga Khan University"><span aria-hidden="true">&#10003;</span>Aga Khan University</button>
-        <button type="button" aria-pressed="false" value="Kenyatta University"><span aria-hidden="true">&#10003;</span>Kenyatta University</button>
-        <button type="button" aria-pressed="false" value="University of Nairobi"><span aria-hidden="true">&#10003;</span>University of Nairobi</button>
+      <div class="field"><label for="ap-institution">Institution <span aria-hidden="true">*</span></label>
+        <div class="institution-field">
+          <input id="ap-institution" data-missing="Enter your institution" name="institution" required autocomplete="off" minlength="2" maxlength="160" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="institutions">
+          <ul id="institutions" role="listbox" aria-label="Institutions" hidden></ul>
+        </div>
       </div>
-    </div>
-      <div class="field"><label for="ap-programme">Course or discipline <span aria-hidden="true">*</span></label><input id="ap-programme" data-missing="Enter your course or discipline" name="programme" required minlength="2" maxlength="160"></div>
-      <div class="field"><label for="ap-year">Year of study <span aria-hidden="true">*</span></label>
+      <div class="field short"><label for="ap-programme">Course or discipline <span aria-hidden="true">*</span></label><input id="ap-programme" data-missing="Enter your course or discipline" name="programme" required minlength="2" maxlength="160"></div>
+      <div class="field short"><label for="ap-year">Year of study <span aria-hidden="true">*</span></label>
         <select id="ap-year" data-missing="Choose your year of study" name="year_of_study" required><option value="">Choose one</option><option>1st year</option><option>2nd year</option><option>3rd year</option><option>4th year</option><option>5th year or above</option><option>Postgraduate</option><option>Recent graduate</option></select></div>
       <fieldset class="field checks" aria-describedby="ap-skills-hint"><legend>What could you bring to a team?</legend><p class="hint" id="ap-skills-hint">Choose any that apply. No experience is needed to apply.</p>
         <label><input type="checkbox" name="skills" value="Electronics or hardware"> Electronics or hardware</label>
@@ -125,17 +123,16 @@
     </div>
     <p id="applySending" class="sr-only" role="status"></p>
 
-    <details class="apply-draft">
-      <summary>Draft options</summary>
-      <label class="apply-save" for="applySave"><input type="checkbox" id="applySave" autocomplete="off" aria-describedby="applyDraftHint"> Save my draft on this device</label>
-      <p class="hint" id="applyDraftHint">Saving includes private answers. Leave this off on a shared device. Temporary drafts in this tab exclude gender, experience and adjustments.</p>
-      <p class="hint" id="applyDraftStatus" role="status"></p>
-      <button type="button" class="apply-clear" id="applyClear">Clear draft and answers</button>
-    </details>
+    <div class="apply-draft">
+      <span id="applyDraftStatus" role="status"></span>
+      <button type="button" class="apply-clear" id="applyClear">Clear</button>
+    </div>
+    <p class="apply-alt">Need help applying or want to co-design with a team? Email <a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a>.</p>
   </form>
-
-  <p class="apply-alt">Need help applying or want to co-design with a team? Email <a href="mailto:nbi.cime@aku.edu">nbi.cime@aku.edu</a>.</p>
+  <div class="apply-response">
+    <div class="apply-status" id="applyStatus" tabindex="-1" hidden></div>
+  </div>
 </section>
 </div>
-<script src="apply-form.js?v=20261215b"></script>
+<script defer src="apply-form.js?v=20261215b"></script>
 </main><div id="site-footer"></div><script src="site.js?v=20261215b"></script><script src="enhancements.js?v=20261215b"></script></body></html>

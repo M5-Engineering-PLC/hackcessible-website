@@ -163,12 +163,8 @@
   min-width: 0;
 }
 
-.apply-stage .count:empty,
-.apply-draft .hint:empty {
-  display: none;
-}
+.apply-stage .count { min-height: 1.5em; }
 
-.apply-suggestions,
 .apply-actions {
   display: flex;
   flex-wrap: wrap;
@@ -182,33 +178,9 @@
   cursor: pointer;
 }
 
-.apply-suggestions button {
-  padding: .45rem .7rem;
-  border: 1px solid color-mix(in srgb, var(--ink) 65%, transparent);
-  border-radius: .55rem;
-  font-size: .88rem;
-  font-weight: 700;
-  text-align: left;
-}
-
-.apply-page .apply-suggestions button[aria-pressed=true] {
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
-}
-
-.apply-suggestions button span {
-  visibility: hidden;
-  margin-inline-end: .35em;
-}
-
-.apply-suggestions button[aria-pressed=true] span {
-  visibility: visible;
-}
-
 .apply-page .apply-actions {
   gap: .75rem;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 .apply-page .apply-actions .btn:not(.dark) {
@@ -217,7 +189,6 @@
 }
 
 .apply-page .apply-actions .btn.dark {
-  margin-inline-start: auto;
   width: min(12.5rem, 100%);
   padding-inline: .5rem;
   justify-content: center;
@@ -231,40 +202,14 @@
 }
 
 .apply-draft {
-  padding: .75rem 0 0;
-  border-top: 1px solid var(--line);
-}
-
-.apply-draft summary {
-  width: fit-content;
-  min-height: 2.75rem;
-  padding-block: .5rem;
-  cursor: pointer;
-  font-size: .9375rem;
-  font-weight: 700;
-}
-
-.apply-save {
   display: flex;
   align-items: center;
   gap: .6rem;
-  min-height: 2.75rem;
-  width: fit-content;
-  font-weight: 700;
-  cursor: pointer;
+  color: var(--muted);
+  font-size: .875rem;
 }
 
-.apply-save input {
-  flex: 0 0 auto;
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0;
-  accent-color: var(--blue);
-}
-
-.apply-draft p + p {
-  margin-top: .5rem;
-}
+#applyDraftStatus { min-width: 10rem; }
 
 .apply-review section {
   margin: 0;
@@ -310,6 +255,9 @@
   overflow-wrap: anywhere;
 }
 
+.apply-form:has(#applySubmit:disabled:not([hidden])) + .apply-response,
+.apply-response:has(.is-error:not([hidden])) { min-height: 16rem; padding-top: 1rem; }
+
 .apply-page .apply-status {
   margin: 0 0 1rem;
   padding: .85rem 1rem;
@@ -336,3 +284,63 @@
     margin-top: .5rem;
   }
 }
+
+.apply-intro h1, .apply-stage h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+
+.apply-progress { margin-top: 1rem; }
+.apply-section { scroll-margin-top: var(--nav-offset, 6rem); }
+.apply-phone input { font-variant-numeric: tabular-nums; }
+.email-field, .institution-field { position: relative; min-width: 0; }
+.email-field input, #emailHint { font: 1rem/1.5 var(--font-body); }
+#emailHint {
+  position: absolute;
+  inset: 14px 16px;
+  overflow: hidden;
+  white-space: pre;
+  color: var(--muted);
+  pointer-events: none;
+}
+#emailHint span { visibility: hidden; }
+#institutions {
+  position: absolute;
+  z-index: 2;
+  inset: 100% 0 auto;
+  max-height: 14rem;
+  overflow: auto;
+  list-style: none;
+  padding: .25rem;
+  margin: .25rem 0;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--panel);
+  box-shadow: var(--glass-shadow);
+}
+#institutions li { cursor: pointer; padding: .7rem; border-radius: .5rem; }
+#institutions li:hover, #institutions [aria-selected=true] { background: var(--ink); color: var(--paper); }
+
+@media (min-width: 64rem) {
+  .apply-page {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    align-items: start;
+    width: min(100% - 5rem, 74rem);
+    margin-inline: auto;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding-top: 2rem;
+  }
+  .apply-page .wrap { width: 100%; min-width: 0; padding: 0; margin: 0; }
+  .apply-page .apply-intro { position: sticky; top: var(--nav-offset, 6.5rem); }
+  .apply-intro h1 { font-size: clamp(2.6rem, 4vw, 3.75rem); }
+  .apply-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .apply-stage > :not(.short) { grid-column: 1 / -1; }
+}
+@media (max-width: 32rem) {
+  .apply-page .apply-actions { flex-direction: column-reverse; }
+  .apply-page .apply-actions .btn, .apply-page .apply-actions .btn.dark { width: 100%; justify-content: center; }
+}
+
+.apply-form { scroll-margin-top: var(--nav-offset, 6rem); }
