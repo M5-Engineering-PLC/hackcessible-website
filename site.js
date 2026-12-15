@@ -7,7 +7,7 @@ var themeButton = '<button class="theme-toggle" type="button" aria-label="Dark m
 var applyLink = '<a class="apply-cta nav-apply" href="/apply.html"'+(path==="apply.html"?' aria-current="page"':'')+'>Apply <span class="cta-arrow" aria-hidden="true">↗</span></a>';
 var accessButton = '<button class="access-toggle" type="button" aria-label="Accessibility" title="Accessibility" aria-haspopup="dialog" data-access><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M3 8q9 3 18 0M12 10v4m-5 8 5-8 5 8"/></svg></button>';
 var mount = document.getElementById("site-nav");
-if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/index.html" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+accessButton+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div>';
+if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+accessButton+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div>';
 const CONTACT = {
   MAILBOX_LIVE: false,
   MAILBOX: "hello@hackcessible.co.ke",
@@ -125,14 +125,11 @@ settingsForm.querySelector('[type="button"]').addEventListener("click", function
 const { reduceMotion } = window.hkAccessibility;
 
 if (menuLinks) {
-  const { titles, route } = window.hkRoutes;
   const current = menuLinks.querySelector("[aria-current=page]");
   const items = [...menuLinks.querySelectorAll(".nav-link")];
   menuLinks.insertAdjacentHTML("afterbegin", '<span class="nav-hover" aria-hidden="true"></span><span class="nav-pill" aria-hidden="true"></span>');
   const pill = menuLinks.querySelector(".nav-pill");
   const hover = menuLinks.querySelector(".nav-hover");
-  let destination;
-  let timer;
 
   function place(indicator, link, instant) {
     indicator.hidden = !link;
@@ -151,55 +148,15 @@ if (menuLinks) {
   }
   select(current, true);
   new ResizeObserver(() => {
-    if (!destination) place(pill, current, true);
+    place(pill, current, true);
   }).observe(menuLinks);
   menuLinks.addEventListener("pointerover", event => {
     const link = event.target.closest(".nav-link");
-    if (!link || destination || !desktopNav.matches || event.pointerType === "touch") return;
+    if (!link || !desktopNav.matches || event.pointerType === "touch") return;
     place(hover, link, !menuLinks.classList.contains("hovering"));
     menuLinks.classList.add("hovering");
   });
   menuLinks.addEventListener("pointerleave", () => menuLinks.classList.remove("hovering"));
-
-  function navigate() {
-    clearTimeout(timer);
-    root.dataset.veil = "hold";
-    location.href = destination.href;
-  }
-  root.addEventListener("transitionend", event => {
-    if (event.target === root && event.pseudoElement === "::before" &&
-        event.propertyName === "transform" && root.dataset.veil === "cover") navigate();
-  });
-  document.addEventListener("click", event => {
-    if (reduceMotion() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest("a[href]");
-    if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
-    const url = new URL(link.href, location.href);
-    const to = route(url.pathname);
-    if (url.origin !== location.origin || url.hash || to === route(location.pathname) || !Object.hasOwn(titles, to)) return;
-    try { sessionStorage.setItem("hk-veil", JSON.stringify({ to, t: Date.now() })); }
-    catch { return; }
-    event.preventDefault();
-    setMenu(false);
-    destination = url;
-    root.dataset.veilTitle = titles[to];
-    menuLinks.classList.remove("hovering");
-    select(items.find(item => route(item.pathname) === to));
-    // A second click retargets the same cover, even while the browser is loading.
-    if (root.dataset.veil === "hold" || root.dataset.veil === "covered") return navigate();
-    if (root.dataset.veil === "cover") return;
-    root.dataset.veil = "cover";
-    timer = setTimeout(navigate, 400);
-  });
-  addEventListener("pageswap", event => {
-    if (destination || reduceMotion()) event.viewTransition?.skipTransition();
-  });
-  addEventListener("pageshow", event => {
-    if (!event.persisted) return;
-    clearTimeout(timer);
-    destination = null;
-    select(current, true);
-  });
 }
 
 /* The CSS fallback in .entering starts showing headings after .6s. Text it has

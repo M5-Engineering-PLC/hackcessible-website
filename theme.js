@@ -39,63 +39,6 @@
   }
   if (!reduceMotion()) root.classList.add("entering");
 
-  // Match both static files and Vercel clean URLs across the document swap.
-  const titles = {
-    "/index": "Hackcessible", "/cohorts": "Cohort 2026", "/people": "People",
-    "/contact": "Two ways in.", "/apply": "Cohort 2027", "/accessibility": "Accessibility"
-  };
-  function route(path) {
-    return path.replace(/\.html$/, "").replace(/^\/groups$/, "/cohorts") || "/index";
-  }
-  window.hkRoutes = { titles, route };
-
-  function arrive() {
-    let note;
-    try {
-      const stored = sessionStorage.getItem("hk-veil");
-      sessionStorage.removeItem("hk-veil");
-      note = JSON.parse(stored);
-    } catch { return; }
-    if (!note || reduceMotion() || note.to !== route(location.pathname) || Date.now() - note.t >= 60000) return;
-    const type = window.navigation?.activation?.navigationType || performance.getEntriesByType("navigation")[0]?.type;
-    if (["traverse", "back_forward", "reload"].includes(type)) return;
-    root.dataset.veilTitle = titles[note.to];
-    root.dataset.veil = "covered";
-  }
-
-  function clearVeil() {
-    delete root.dataset.waitWords;
-    delete root.dataset.veil;
-  }
-  function reveal() {
-    if (root.dataset.veil !== "covered") return;
-    // Paint the matching covered frame before starting the upward reveal.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (root.dataset.veil !== "covered") return;
-      if (reduceMotion()) return clearVeil();
-      root.dataset.waitWords = "";
-      root.dataset.veil = "reveal";
-      setTimeout(() => { delete root.dataset.waitWords; }, 380);
-      setTimeout(() => { if (root.dataset.veil === "reveal") clearVeil(); }, 600);
-    }));
-  }
-  if (document.prerendering) {
-    document.addEventListener("prerenderingchange", () => {
-      restoreSettings();
-      arrive();
-      reveal();
-    }, { once: true });
-  } else arrive();
-
-  addEventListener("pagereveal", event => {
-    if (reduceMotion() || root.dataset.veil === "covered") event.viewTransition?.skipTransition();
-    reveal();
-  });
-  addEventListener("pageshow", event => {
-    if (event.persisted) clearVeil();
-    else reveal();
-  });
-
   var device = matchMedia("(prefers-color-scheme: dark)");
   var preference;
   try { preference = localStorage.getItem("hk-theme"); } catch (error) {}
