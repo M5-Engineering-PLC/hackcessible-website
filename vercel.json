@@ -3,6 +3,15 @@
   "trailingSlash": false,
   "headers": [
     {
+      "source": "/speculation.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/speculationrules+json"
+        }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         {
@@ -54,6 +63,10 @@
     {
       "source": "/(.*)",
       "headers": [
+        {
+          "key": "Speculation-Rules",
+          "value": "\"/speculation.json\""
+        },
         {
           "key": "X-Content-Type-Options",
           "value": "nosniff"

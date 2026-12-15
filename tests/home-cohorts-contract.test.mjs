@@ -5,9 +5,17 @@ import test from 'node:test';
 const root = new URL('..', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 
+test('home leads with the cohort photo and invitation, leaving figures on Apply', async () => {
+  const home = await read('index.html');
+  assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*href="apply\.html">Apply for Cohort 2027/);
+  assert.doesNotMatch(home, /<video|\.mp4|programme-film/);
+  assert.doesNotMatch(home, /Student places|In-person days/);
+  const apply = await read('apply.html');
+  assert.deepEqual([...apply.matchAll(/<dd>(\d+)<\/dd>/g)].map(match => match[1]), ['30', '5', '10', '3']);
+});
+
 test('homepage Explore uses three compact, distinctly coloured cards on one row', async () => {
-  const [home, baseStyles, experienceStyles] = await Promise.all([read('index.html'), read('styles.css'), read('experience-updates.css')]);
-  const styles = baseStyles + experienceStyles;
+  const [home, styles] = await Promise.all([read('index.html'), read('styles.css')]);
 
   // Headline spans the content area (no forced break).
   assert.doesNotMatch(home, /Assistive technology<br>that fits real lives\./);
@@ -26,8 +34,7 @@ test('homepage Explore uses three compact, distinctly coloured cards on one row'
 });
 
 test('Cohort 2026 pins both the TimeKeeper/Sawa pill and the left case header while copy scrolls', async () => {
-  const [cohorts, baseStyles, experienceStyles] = await Promise.all([read('cohorts.html'), read('styles.css'), read('experience-updates.css')]);
-  const styles = baseStyles + experienceStyles;
+  const [cohorts, styles] = await Promise.all([read('cohorts.html'), read('styles.css')]);
 
   assert.match(cohorts, /id="caseSwitchIndicator"/);
   // Toggle stays sticky, with a defined colour and bolder label.
@@ -47,20 +54,16 @@ test('Cohort 2026 pins both the TimeKeeper/Sawa pill and the left case header wh
   assert.match(styles, /\.moments img\{[^}]*object-position:var\(--focus/);
 });
 
-test('Contact adopts the reference sponsor/interest pill toggle', async () => {
-  const [contact, styles] = await Promise.all([read('contact.html'), read('styles.css')]);
-
-  assert.match(contact, /class="contact-switch"/);
-  assert.match(contact, /data-mode="sponsor"/);
-  assert.match(contact, /data-mode="interest"/);
-  assert.match(contact, /class="contact-panels"/);
-  assert.match(styles, /\.contact-switch\{[^}]*position:sticky/);
-  assert.match(styles, /\.contact-switch button\[aria-pressed="true"\]\{background:var\(--ink\)/);
+test('Contact offers sponsorship and sends students to Apply', async () => {
+  const contact = await read('contact.html');
+  assert.doesNotMatch(contact, /interestForm|contact-switch|student interest/i);
+  assert.match(contact, /<h1>Sponsor a cohort<\/h1>/);
+  assert.match(contact, /href="mailto:nbi.cime@aku.edu[^ "<>]*">Get in conversation/);
+  assert.match(contact, /href="apply.html">Students: apply now/);
 });
 
 test('People carousel reveals roles on hover and shows the Sheffield crest', async () => {
-  const [people, js, baseStyles, experienceStyles] = await Promise.all([read('people.html'), read('site.js'), read('styles.css'), read('experience-updates.css')]);
-  const styles = baseStyles + experienceStyles;
+  const [people, js, styles] = await Promise.all([read('people.html'), read('site.js'), read('styles.css')]);
 
   // Hover-driven popover (no click-modal dialog). The carousel lives once, in
   // site.js — a second inline copy on the page drove the popover from its own
@@ -84,9 +87,10 @@ test('People carousel reveals roles on hover and shows the Sheffield crest', asy
 });
 
 test('motion leaves route history to the browser and honors reduced motion', async () => {
-  const [home, js, styles] = await Promise.all([read('index.html'), read('site.js'), read('enhancements.css')]);
+  const [home, js, styles] = await Promise.all([read('index.html'), read('site.js'), read('styles.css')]);
   assert.doesNotMatch(home, /id="intro"/);
   assert.doesNotMatch(js, /popstate|history\.pushState|addEventListener\("wheel"/);
   assert.match(js, /navShell\.classList\.toggle\("scrolled"/);
-  assert.match(styles, /@media \(prefers-reduced-motion: no-preference\) \{\s*@view-transition \{ navigation: auto; \}/);
+  assert.match(styles, /@view-transition\s*\{\s*navigation: auto/);
+  assert.match(styles, /@media \(prefers-reduced-motion: no-preference\)[^@]+theme-toggle svg/);
 });

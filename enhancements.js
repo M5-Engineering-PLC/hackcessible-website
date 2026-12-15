@@ -1,7 +1,7 @@
 /* Hackcessible — experience enhancements. Additive: nothing in site.js is replaced. */
 (function () {
   var root = document.documentElement;
-  var motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const { reduceMotion } = window.hkAccessibility;
   var body = document.body;
 
   /* ---------------- fixtures ---------------- */
@@ -19,11 +19,6 @@
     '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>');
   toTop.type = "button";
   toTop.setAttribute("aria-label", "Back to top");
-
-  var toast = el("div", "toast",
-    '<svg viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6.5"/></svg><span></span>');
-  toast.setAttribute("role", "status");
-  toast.setAttribute("aria-live", "polite");
 
   var lightbox = el("div", "lightbox",
     '<div class="lightbox-stage"><div class="lightbox-media">' +
@@ -48,7 +43,6 @@
 
   body.appendChild(progress);
   body.appendChild(toTop);
-  body.appendChild(toast);
   body.appendChild(lightbox);
   body.appendChild(cmdk);
 
@@ -73,42 +67,8 @@
   onScroll();
 
   toTop.addEventListener("click", function () {
-    scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+    scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
   });
-
-  /* ---------------- nav: sliding pill indicator ---------------- */
-  function navIndicator() {
-    var links = document.getElementById("navLinks");
-    if (!links || links.querySelector(".nav-ind")) return;
-    var ind = el("span", "nav-ind");
-    ind.setAttribute("aria-hidden", "true");
-    links.appendChild(ind);
-    var move = function (target) {
-      if (!target || innerWidth < 761) return;
-      ind.style.width = target.offsetWidth + "px";
-      ind.style.height = target.offsetHeight + "px";
-      ind.style.transform = "translate(" + target.offsetLeft + "px," + target.offsetTop + "px)";
-      links.classList.add("ind-on");
-    };
-    var rest = function () {
-      var cur = links.querySelector('[aria-current="page"]');
-      if (cur) move(cur); else links.classList.remove("ind-on");
-    };
-    links.addEventListener("pointerover", function (e) {
-      var a = e.target.closest(".nav-link");
-      if (a) move(a);
-    });
-    links.addEventListener("pointerleave", rest);
-    links.addEventListener("focusin", function (e) {
-      var a = e.target.closest(".nav-link");
-      if (a) move(a);
-    });
-    addEventListener("resize", rest);
-    requestAnimationFrame(rest);
-    setTimeout(rest, 400);
-  }
-  navIndicator();
-
 
   /* ---------------- cursor spotlight on cards ---------------- */
   addEventListener("pointermove", function (e) {
@@ -118,22 +78,6 @@
     card.style.setProperty("--mx", (e.clientX - r.left) + "px");
     card.style.setProperty("--my", (e.clientY - r.top) + "px");
   }, { passive: true });
-
-  /* ---------------- lazy image fade-in ---------------- */
-  document.addEventListener("load", function (e) {
-    var t = e.target;
-    if (t && t.tagName === "IMG" && t.classList.contains("lz")) t.classList.add("ready");
-  }, true);
-  function markLazy() {
-    document.querySelectorAll(".moments img,.surface-grid img,.person-card img").forEach(function (img) {
-      if (img.dataset.lzBound) return;
-      img.dataset.lzBound = "1";
-      if (img.complete) return;
-      img.classList.add("lz");
-      img.addEventListener("load", function () { img.classList.add("ready"); });
-      img.addEventListener("error", function () { img.classList.add("ready"); });
-    });
-  }
 
   /* ---------------- moments lightbox ---------------- */
   var lbImg = lightbox.querySelector("img");
@@ -212,7 +156,7 @@
     { t: "Apply for Cohort 2027", s: "Action", i: "＋", go: "apply.html" },
     { t: "TimeKeeper case study", s: "Case", i: "1", go: "cohorts.html#timekeeper" },
     { t: "Sawa case study", s: "Case", i: "2", go: "cohorts.html#sawa" },
-    { t: "Email nbi.cime@aku.edu", s: "Action", i: "✉", run: function () { location.href = "mailto:nbi.cime@aku.edu"; } }
+    { t: "Email " + window.hkContact.address, s: "Action", i: "✉", run: function () { location.href = window.hkContact.mailto; } }
   ];
   var shown = actions.slice();
   var pick = 0;
@@ -259,7 +203,7 @@
   cmdk.addEventListener("click", function (e) { if (e.target === cmdk) closeCmd(); });
 
   addEventListener("keydown", function (e) {
-    if (document.querySelector(".film-dialog[open]")) return;
+    if (document.querySelector("dialog[open]")) return;
     var k = e.key.toLowerCase();
     if ((e.metaKey || e.ctrlKey) && k === "k" && !lightbox.classList.contains("open")) {
       e.preventDefault();
@@ -288,19 +232,4 @@
       if (e.key === "Enter") { e.preventDefault(); runCmd(shown[pick]); }
     }
   });
-
-  /* ---------------- toast on interest submit ---------------- */
-  var toastText = toast.querySelector("span");
-  var toastTimer;
-  function say(msg) {
-    toastText.textContent = msg;
-    toast.classList.add("on");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove("on"); }, 3600);
-  }
-  document.addEventListener("submit", function (e) {
-    if (e.target && e.target.id === "interestForm") say("Opening your email with the details filled in");
-  });
-
-  markLazy();
 })();

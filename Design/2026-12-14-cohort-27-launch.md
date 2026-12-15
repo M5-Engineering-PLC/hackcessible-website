@@ -6,11 +6,7 @@ The homepage leads with the application, the Nairobi dates and eligibility. The 
 
 Applicants complete four short sections, review and edit their answers, then confirm consent and submit. The university buttons fill the same field that accepts any institution. The browser supports standard contact autofill. A temporary draft keeps ordinary answers in the current tab. Applicants can explicitly save their full draft in the same browser and can clear it at any time. The form sends data to the existing endpoint only on submission.
 
-The layout uses the clear campaign hierarchy of [Fine Acts](https://www.awwwards.com/sites/fine-acts), preparation guidance from the [Common App](https://www.commonapp.org/apply/first-year-students/) and a review step informed by the [GOV.UK Design System](https://design-system.service.gov.uk/patterns/check-answers/). The short heading entrance draws on the staggered entrance in [Lusion v3](https://www.awwwards.com/sites/lusion-v3). Browser navigation owns route changes and history, with a brief crossfade where supported and a stable page under reduced motion.
-
-## Film
-
-Both original promo cuts remain under `assets/video/`. The homepage uses a 31-second programme excerpt from V2 with a light exposure, contrast and saturation adjustment. It omits the logistical segment, which describes a different team count from the current plan. The complete application information stays in text. The portrait film loads when a visitor opens the player. Its source audio, captions and a readable transcript are available, and closing the player returns the visitor to the film link.
+The layout uses the clear campaign hierarchy of [Fine Acts](https://www.awwwards.com/sites/fine-acts), preparation guidance from the [Common App](https://www.commonapp.org/apply/first-year-students/) and a review step informed by the [GOV.UK Design System](https://design-system.service.gov.uk/patterns/check-answers/). The browser handles navigation and history without a page transition. The original promo cuts remain in `assets/video/` for reference only.
 
 ## Mailbox and search
 
@@ -26,3 +22,16 @@ The public site is on **hackcessible.co.ke**. Its authoritative DNS uses Vercel.
 - Confirm a preview application reaches the configured Google Sheet and its profile PDF appears in Drive. Use a controlled test address with the programme team’s permission.
 - Confirm Preview and Production use the intended Apps Script deployment and Vercel environment variables. The browser retry path preserves answers when storage is unavailable.
 - Check Google Apps Script execution time and error rates during the launch. PDF generation and Sheets remain subject to the owner account’s [Apps Script quotas](https://developers.google.com/apps-script/guides/services/quotas).
+
+## Application confirmations and contact links
+
+Set these server-only environment variables in the intended Vercel environment. Leave them unset to keep confirmations off.
+
+- `RESEND_API_KEY` authorizes the Resend HTTP API.
+- `MAIL_FROM` sets the verified sender, for example `Hackcessible Kenya <hello@hackcessible.co.ke>`.
+- `MAIL_REPLY_TO` must point to a monitored inbox.
+- `MAIL_BCC` optionally receives a full copy, including access needs. Use only an authorized programme inbox.
+
+Keep tracking disabled in Resend. The endpoint sends one receipt after storage acknowledges a new reference. It skips duplicates and logs delivery errors without changing the submission result.
+
+In `site.js`, keep `CONTACT.MAILBOX_LIVE` false until hello@hackcessible.co.ke can receive mail. Links currently go to nbi.cime@aku.edu and copy `M5_CONTACT_EMAIL` (m5engineeringllc26@gmail.com). Once delivery is verified, switch the flag to true and update the static HTML mailto fallbacks to address hello@hackcessible.co.ke and copy both CIME and M5. Keep any subject and body parameters.
