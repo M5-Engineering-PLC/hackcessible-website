@@ -928,3 +928,60 @@ html { scroll-padding-bottom: 5rem; }
   .door-interest:hover { transform: none; filter: none; background: linear-gradient(130deg, #ffd65c, #f8a346); }
   [data-theme=dark] .door-interest:hover { background: linear-gradient(130deg, #ffe480, #ffb56d); }
 }
+
+/* Keep the outgoing and incoming covered frames identical. The panel and label
+   use compositor-friendly motion and a local system font to avoid a font swap. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion])::before,
+  :root:not([data-motion])::after {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  :root:not([data-motion])::before {
+    content: "";
+    z-index: 100;
+    background: linear-gradient(135deg, #263eb6, #0b1027);
+    transform: translateY(100%);
+  }
+  :root:not([data-motion])::after {
+    content: attr(data-veil-title) / "";
+    z-index: 101;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    color: #fff;
+    font: 800 clamp(2.25rem, 8vw, 6.5rem)/1 system-ui, sans-serif;
+    letter-spacing: -.055em;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  :root:not([data-motion]):is([data-veil="cover"], [data-veil="held"])::before {
+    transform: translateY(0);
+  }
+  :root:not([data-motion]):is([data-veil="cover"], [data-veil="held"])::after {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  :root:not([data-motion]):is([data-veil="cover"], [data-veil="retreat"])::before {
+    transition: transform 220ms cubic-bezier(.32,.72,0,1);
+  }
+  :root:not([data-motion])[data-veil="cover"]::after {
+    transition: opacity 145ms 65ms ease-out, transform 145ms 65ms cubic-bezier(.23,1,.32,1);
+  }
+  :root:not([data-motion])[data-veil="retreat"]::after {
+    transition: opacity 100ms ease-out;
+  }
+  :root:not([data-motion])[data-veil="reveal"]::before {
+    transform: translateY(-100%);
+    transition: transform 360ms cubic-bezier(.76,0,.24,1);
+  }
+  :root:not([data-motion])[data-veil="reveal"]::after {
+    transform: translateY(-26px);
+    transition: opacity 160ms ease-out, transform 260ms cubic-bezier(.23,1,.32,1);
+  }
+  :root[data-veil-words] #main :is(h1,.reveal,.lead,.rw) {
+    animation-play-state: paused;
+  }
+}

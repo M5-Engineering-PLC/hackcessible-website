@@ -12,7 +12,7 @@ const address = "info@hackcessible.co.ke";
 const mailto = "mailto:" + address;
 window.hkContact = { address, mailto };
 
-var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a><a href="/accessibility">Accessibility</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
+var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts">Cohorts</a><a href="/people">People</a><a href="/contact">Contact</a><a href="/apply">Apply for 2027</a><a href="/accessibility">Accessibility</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
 /* Footer social links. Each opens in a new tab, which screen readers are told about;
    icons are decorative so the visible name is the accessible name. */
 var socials=[
@@ -143,14 +143,25 @@ topApply?.addEventListener("pointerenter", event => {
 });
 topApply?.addEventListener("pointerleave", clearSparks);
 
-document.addEventListener("click", event => {
-  if (reduceMotion() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest("a[href]");
-  if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
-  const url = new URL(link.href);
-  if (url.origin !== location.origin || url.hash || !/^\/apply(?:\.html)?$/.test(url.pathname) || path === "apply.html") return;
+const veilRoutes = new Map([
+  ["/", "Hackcessible"], ["/cohorts", "Cohort 2026"], ["/people", "People"],
+  ["/contact", "Contact"], ["/apply", "Cohort 2027"], ["/accessibility", "Accessibility"]
+]);
 
-  const arrow = link.querySelector(".cta-arrow");
+document.addEventListener("click", event => {
+  if (reduceMotion() || event.defaultPrevented || !event.detail || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest("a[href]");
+  if (!link || link.hasAttribute("download") || link.hasAttribute("ping") || link.hasAttribute("referrerpolicy")
+      || link.relList.contains("noreferrer") || (link.target && link.target !== "_self")) return;
+  const url = new URL(link.href);
+  const veil = window.hkRouteVeil;
+  if (!veil) return;
+  const route = veil.key(url);
+  const title = veilRoutes.get(route.split("?")[0]);
+  if (!title || url.origin !== location.origin || url.hash || route === veil.key(location)) return;
+
+  if (veil.cover(url, title)) event.preventDefault();
+  const arrow = route.split("?")[0] === "/apply" ? link.querySelector(".cta-arrow") : null;
   if (arrow && arrow.getClientRects().length && arrow.animate) {
     arrow.animate([{ transform: "translate(0)", opacity: 1 },
       { transform: "translate(42px, -28px) scale(1.12)", opacity: 0 }],

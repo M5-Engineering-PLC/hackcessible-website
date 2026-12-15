@@ -12,7 +12,7 @@ test('site-wide routes and contact address stay canonical', async () => {
   assert.doesNotMatch(source, /href="(?:index|groups)\.html"[^>]*>[^<]*Cohort/i);
   for (const match of source.matchAll(/mailto:([^?"'&]+)/g)) assert.equal(match[1], 'info@hackcessible.co.ke');
   assert.match(files[6], /const address = "info@hackcessible\.co\.ke"/);
-  assert.match(files[6], /href="\/?cohorts\.html">Cohorts/);
+  assert.match(files[6], /href="\/cohorts">Cohorts/);
 });
 
 test('search metadata and legacy redirects point to the canonical Hackcessible Kenya pages', async () => {
