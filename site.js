@@ -5,8 +5,9 @@ var logo=mark+'<svg class="brand-word" viewBox="0 0 266 54" role="img" aria-labe
 var nav=[["index.html","Home"],["cohorts.html","Cohorts"],["people.html","People"],["contact.html","Contact"]],links=nav.map(function(n){return '<a class="nav-link" href="/'+n[0]+'"'+(n[0]===path?' aria-current="page"':'')+'>'+n[1]+'</a>'}).join("");
 var themeButton = '<button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="'+(root.dataset.theme==="dark")+'"><svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2m20 0h-2M5 5l2 2m10 10 2 2M5 19l2-2M19 5l-2 2"/></svg><svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a9 9 0 1 1-11-11 7 7 0 0 0 11 11z"/></svg></button>';
 var applyLink = '<a class="apply-cta nav-apply" href="/apply.html"'+(path==="apply.html"?' aria-current="page"':'')+'>Apply <span aria-hidden="true">↗</span></a>';
+var accessButton = '<button class="access-toggle" type="button" aria-label="Accessibility" title="Accessibility" aria-haspopup="dialog" data-access><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4" r="2"/><path d="M3 8q9 3 18 0M12 10v4m-5 8 5-8 5 8"/></svg></button>';
 var mount = document.getElementById("site-nav");
-if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/index.html" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div>';
+if (mount) mount.innerHTML = '<a class="skip" href="#main">Skip to content</a><div class="nav-shell"><nav class="nav" aria-label="Primary"><a class="brand" href="/index.html" aria-label="Hackcessible home">'+logo+'</a><div class="nav-links" id="navLinks">'+links+'</div><div class="nav-actions">'+applyLink+accessButton+themeButton+'<button class="menu-toggle" type="button" aria-label="Open menu" aria-controls="navLinks" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div></nav></div>';
 const CONTACT = {
   MAILBOX_LIVE: false,
   MAILBOX: "hello@hackcessible.co.ke",
@@ -24,7 +25,7 @@ document.querySelectorAll('a[href^="mailto:"]').forEach(function (link) {
   if (link.textContent === CONTACT.CIME || link.textContent === CONTACT.MAILBOX) link.textContent = address;
 });
 
-var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
+var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a><button type="button" data-access aria-haspopup="dialog">Accessibility preferences</button><a href="/accessibility.html">Accessibility statement</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
 /* Footer social links. Each opens in a new tab, which screen readers are told about;
    icons are decorative so the visible name is the accessible name. */
 var socials=[
@@ -51,7 +52,14 @@ function setMenu(open) {
   menu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
 }
 if (menu && menuLinks) {
-  menu.addEventListener("click", function () { setMenu(menu.getAttribute("aria-expanded") !== "true"); });
+  menu.addEventListener("click", function () {
+    const open = menu.getAttribute("aria-expanded") !== "true";
+    setMenu(open);
+    if (open) menuLinks.querySelector("a").focus();
+  });
+  document.addEventListener("focusin", function (event) {
+    if (event.target !== menu && !menuLinks.contains(event.target)) setMenu(false);
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
       setMenu(false);
@@ -65,9 +73,56 @@ if (menu && menuLinks) {
   desktopNav.addEventListener("change", function () { setMenu(false); });
 }
 
-var motion = matchMedia("(prefers-reduced-motion: reduce)");
-var reduce = motion.matches;
-motion.addEventListener("change", function () { reduce = motion.matches; });
+const preferences = document.createElement("dialog");
+preferences.className = "preferences";
+preferences.setAttribute("aria-labelledby", "preferencesTitle");
+preferences.innerHTML = `
+  <form method="dialog">
+    <header><h2 id="preferencesTitle">Accessibility</h2><button aria-label="Close preferences" autofocus>&times;</button></header>
+    <fieldset><legend>Text size</legend>
+      <label><input type="radio" name="size" value="100">100%</label>
+      <label><input type="radio" name="size" value="115">115%</label>
+      <label><input type="radio" name="size" value="130">130%</label>
+    </fieldset>
+    <label><input type="checkbox" name="contrast">High contrast</label>
+    <label><input type="checkbox" name="motion">Reduce motion</label>
+    <label><input type="checkbox" name="font">Readable font</label>
+    <label><input type="checkbox" name="underline">Underline links</label>
+    <label><input type="checkbox" name="spacing">Increase text spacing</label>
+    <p role="status" class="sr-only"></p>
+    <div><button type="button">Reset</button><button>Done</button></div>
+  </form>`;
+document.body.append(preferences);
+const settingsForm = preferences.querySelector("form");
+const toggles = settingsForm.querySelectorAll('[type="checkbox"]');
+function showSettings() {
+  settingsForm.elements.size.value = parseInt(root.style.fontSize, 10) || 100;
+  for (const toggle of toggles) toggle.checked = root.hasAttribute("data-" + toggle.name);
+}
+document.querySelectorAll("[data-access]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    showSettings();
+    preferences.showModal();
+  });
+});
+function updateSettings(settings, message) {
+  const saved = window.hkAccessibility.save(settings);
+  preferences.querySelector('[role="status"]').textContent = message + (saved ? "" : " Storage unavailable. Changes apply to this page only.");
+}
+settingsForm.addEventListener("change", function (event) {
+  const settings = { size: Number(settingsForm.elements.size.value) };
+  for (const toggle of toggles) settings[toggle.name] = toggle.checked;
+  const field = event.target;
+  const message = field.name === "size" ? "Text size " + settings.size + "%" :
+    field.labels[0].textContent + (field.checked ? " on" : " off");
+  updateSettings(settings, message);
+});
+settingsForm.querySelector('[type="button"]').addEventListener("click", function () {
+  updateSettings(null, "Accessibility preferences reset.");
+  showSettings();
+});
+
+const { reduceMotion } = window.hkAccessibility;
 
 /* The CSS fallback in .entering starts showing headings after .6s. Text it has
    already shown is never hidden again: let that rise finish and skip the word split. */
@@ -98,7 +153,7 @@ function revealPage() {
 }
 function splitAndObserve(skip) {
   root.classList.remove("entering");
-  if (reduce) return;
+  if (reduceMotion()) return;
   var observer = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       if (!entry.isIntersecting) return;
@@ -162,7 +217,7 @@ function show(k,scroll,writeHash){
 panels.forEach(function(p){p.hidden=p.id!==k});
 controls.forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.case===k))});
 if(writeHash&&history.replaceState)history.replaceState(null,"","#"+k);
-if(scroll){var stage=document.querySelector(".case-stage");if(stage)stage.scrollIntoView({behavior:reduce?"auto":"smooth"})}
+if(scroll){var stage=document.querySelector(".case-stage");if(stage)stage.scrollIntoView({behavior:reduceMotion()?"auto":"smooth"})}
 }
 controls.forEach(function (button) {
   button.addEventListener("click", function () {
@@ -201,7 +256,7 @@ var people=[
 {n:"Munene Mwaniki",r:"Sawa student lead. He helped connect the team’s software and device work into one prototype system.",i:"images/site/munene-mwaniki.webp"}
 ];
 function cards(hidden){
-return people.map(function(p,i){return '<button class="person-card" type="button" data-i="'+i+'"'+(hidden?' aria-hidden="true" tabindex="-1"':'')+'><img src="'+encodeURI(p.i)+'" alt="" width="480" height="560" loading="lazy"><span><strong>'+p.n+'</strong></span></button>'}).join("");
+return people.map(function(p,i){return '<button class="person-card" type="button" aria-description="'+p.r+'" data-i="'+i+'"'+(hidden?' aria-hidden="true" tabindex="-1"':'')+'><img src="'+encodeURI(p.i)+'" alt="" width="480" height="560" loading="lazy"><span><strong>'+p.n+'</strong></span></button>'}).join("");
 }
 if(!track.children.length){
 track.innerHTML='<div class="people-set">'+cards(false)+'</div><div class="people-set" aria-hidden="true">'+cards(true)+'</div>';
@@ -263,6 +318,9 @@ e.preventDefault();
 if(downBefore===b)close();else show(b);
 downBefore=null});
 document.addEventListener("click",function(e){if(current&&!e.target.closest(".person-card")&&!e.target.closest(".person-pop"))close()});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && current) close();
+});
 track.addEventListener("focusin",function(e){var b=e.target.closest(".person-card");if(b&&b!==current)show(b)});
 track.addEventListener("focusout",function(e){var b=e.target.closest(".person-card");if(b&&!b.contains(e.relatedTarget))close()});
 /* Keep the popover glued while the page moves — tapping a card focuses it,

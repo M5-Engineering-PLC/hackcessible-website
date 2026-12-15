@@ -82,6 +82,7 @@
 }
 
 .apply-phone input {
+  flex: 1;
   min-width: 0;
 }
 
@@ -363,3 +364,13 @@
 .source-x { fill: currentColor; }
 .source-whatsapp { fill: #078948; }
 [data-theme=dark] .source-whatsapp { fill: #25d366; }
+
+@media (max-width: 32rem) {
+  /* Keep contact fields in place when the first four errors appear together. */
+  .apply-stage:first-of-type { row-gap: .5rem; }
+  .apply-stage:first-of-type .short:has(input[required]):not(.has-error)::after {
+    content: "";
+    font-size: .9rem;
+    height: 1lh;
+  }
+}

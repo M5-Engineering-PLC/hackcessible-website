@@ -1,7 +1,7 @@
 /* Hackcessible — experience enhancements. Additive: nothing in site.js is replaced. */
 (function () {
   var root = document.documentElement;
-  var motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const { reduceMotion } = window.hkAccessibility;
   var body = document.body;
 
   /* ---------------- fixtures ---------------- */
@@ -67,7 +67,7 @@
   onScroll();
 
   toTop.addEventListener("click", function () {
-    scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
+    scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
   });
 
   /* ---------------- nav: sliding pill indicator ---------------- */
@@ -236,6 +236,7 @@
   cmdk.addEventListener("click", function (e) { if (e.target === cmdk) closeCmd(); });
 
   addEventListener("keydown", function (e) {
+    if (document.querySelector("dialog[open]")) return;
     var k = e.key.toLowerCase();
     if ((e.metaKey || e.ctrlKey) && k === "k" && !lightbox.classList.contains("open")) {
       e.preventDefault();

@@ -1,7 +1,43 @@
 (function () {
   var root = document.documentElement;
   var motion = matchMedia("(prefers-reduced-motion: reduce)");
-  if (!motion.matches) root.classList.add("entering");
+  const storageKey = "hk-accessibility";
+  const options = ["contrast", "motion", "font", "underline", "spacing"];
+  function applySettings(settings) {
+    root.style.fontSize = [115, 130].includes(settings?.size) ? settings.size + "%" : "";
+    for (const name of options) root.toggleAttribute("data-" + name, settings?.[name] === true);
+    if (reduceMotion()) root.classList.remove("entering");
+  }
+  function restoreSettings() {
+    try { applySettings(JSON.parse(localStorage.getItem(storageKey))); } catch {}
+  }
+  function reduceMotion() {
+    return motion.matches || root.hasAttribute("data-motion");
+  }
+  window.hkAccessibility = {
+    reduceMotion,
+    save(settings) {
+      applySettings(settings);
+      try {
+        if (settings) localStorage.setItem(storageKey, JSON.stringify(settings));
+        else localStorage.removeItem(storageKey);
+        return true;
+      } catch { return false; }
+    }
+  };
+  restoreSettings();
+  if (root.hasAttribute("data-font")) {
+    for (const weight of [400, 700]) {
+      const hint = document.createElement("link");
+      hint.rel = "preload";
+      hint.as = "font";
+      hint.fetchPriority = "high";
+      hint.crossOrigin = "anonymous";
+      hint.href = "/fonts/atkinson-" + weight + "-latin.woff2";
+      document.head.append(hint);
+    }
+  }
+  if (!reduceMotion()) root.classList.add("entering");
   var device = matchMedia("(prefers-color-scheme: dark)");
   var preference;
   try { preference = localStorage.getItem("hk-theme"); } catch (error) {}
@@ -18,11 +54,13 @@
   sync();
   device.addEventListener("change", sync);
   addEventListener("storage", function (event) {
+    if (!event.key || event.key === storageKey) restoreSettings();
     if (event.key !== "hk-theme" && event.key !== null) return;
     preference = event.newValue;
     sync();
   });
   addEventListener("pageshow", function () {
+    restoreSettings();
     try { preference = localStorage.getItem("hk-theme"); } catch (error) {}
     sync();
   });
@@ -30,7 +68,7 @@
     var button = event.target.closest(".theme-toggle");
     if (!button || root.classList.contains("theme-change")) return;
     preference = root.dataset.theme === "dark" ? "light" : "dark";
-    if (motion.matches || !document.startViewTransition) {
+    if (reduceMotion() || !document.startViewTransition) {
       sync();
     } else {
       var rect = button.getBoundingClientRect();
