@@ -38,7 +38,57 @@ test("apply endpoint validates and normalises applications", () => {
 
 test("apply page is linked from nav, home and sitemap", () => {
   const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-  assert.match(read("site.js"), /\["apply\.html","Apply"\]/);
+  assert.match(read("site.js"), /class="apply-cta nav-apply" href="\/apply\.html"/);
   assert.match(read("index.html"), /href="apply\.html"/);
   assert.match(read("sitemap.xml"), /hackcessible\.co\.ke\/apply/);
+});
+
+test("apply succeeds only when storage acknowledges that application", async (t) => {
+  const handler = require("../api/apply.js");
+  const previousUrl = process.env.APPLY_WEBHOOK_URL;
+  const previousSecret = process.env.APPLY_WEBHOOK_SECRET;
+  process.env.APPLY_WEBHOOK_URL = "https://example.com/exec";
+  process.env.APPLY_WEBHOOK_SECRET = "test-only";
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.APPLY_WEBHOOK_URL;
+    else process.env.APPLY_WEBHOOK_URL = previousUrl;
+    if (previousSecret === undefined) delete process.env.APPLY_WEBHOOK_SECRET;
+    else process.env.APPLY_WEBHOOK_SECRET = previousSecret;
+  });
+
+  const request = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: {
+      full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
+      institution: "Test College", programme: "Design", year_of_study: "2nd year",
+      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", consent: "yes"
+    }
+  };
+  let result;
+  const response = {
+    setHeader() {},
+    status(status) { result = { status }; return this; },
+    json(body) { result.body = body; }
+  };
+  let upstream = { ok: true, reference: "HK27-000000" };
+  t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    const reference = JSON.parse(options.body).application.reference;
+    const body = upstream === "acknowledge" ? { ok: true, reference } : upstream;
+    return new Response(JSON.stringify(body), { status: 200 });
+  });
+
+  await handler(request, response);
+  assert.equal(result.status, 502);
+  upstream = { ok: false, duplicate: true };
+  await handler(request, response);
+  assert.equal(result.status, 502);
+  upstream = { ok: true, duplicate: true };
+  await handler(request, response);
+  assert.deepEqual(result, { status: 200, body: { ok: true, duplicate: true, reference: "already received" } });
+  upstream = "acknowledge";
+  await handler(request, response);
+  assert.equal(result.status, 201);
+  assert.match(result.body.reference, /^HK27-[0-9A-F]{6}$/);
 });

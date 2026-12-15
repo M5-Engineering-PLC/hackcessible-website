@@ -1,7 +1,7 @@
 /* Hackcessible — experience enhancements. Additive: nothing in site.js is replaced. */
 (function () {
   var root = document.documentElement;
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var motion = matchMedia("(prefers-reduced-motion: reduce)");
   var body = document.body;
 
   /* ---------------- fixtures ---------------- */
@@ -52,7 +52,7 @@
   body.appendChild(lightbox);
   body.appendChild(cmdk);
 
-  /* ---------------- scroll: progress, back-to-top, hero parallax ---------------- */
+  /* ---------------- scroll: progress and back-to-top ---------------- */
   var ticking = false;
   function onScroll() {
     if (ticking) return;
@@ -65,14 +65,6 @@
       progress.classList.toggle("on", y > 8);
       toTop.style.setProperty("--sp", p.toFixed(3));
       toTop.classList.toggle("on", y > innerHeight * 0.7);
-      if (!reduce) {
-        var img = document.querySelector(".home-hero img");
-        if (img) {
-          var hero = img.closest(".home-hero");
-          var shift = Math.min(40, y * 0.1);
-          if (y < hero.offsetHeight + 200) img.style.transform = "translate3d(0," + shift + "px,0) scale(1.12)";
-        }
-      }
       ticking = false;
     });
   }
@@ -81,7 +73,7 @@
   onScroll();
 
   toTop.addEventListener("click", function () {
-    scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    scrollTo({ top: 0, behavior: motion.matches ? "auto" : "smooth" });
   });
 
   /* ---------------- nav: sliding pill indicator ---------------- */
@@ -143,13 +135,6 @@
     });
   }
 
-  /* ---------------- hero scroll cue ---------------- */
-  function heroCue() {
-    var hero = document.querySelector(".home-hero");
-    if (!hero || hero.querySelector(".hero-cue")) return;
-    hero.appendChild(el("div", "hero-cue", '<span>Scroll</span><i></i>'));
-  }
-
   /* ---------------- moments lightbox ---------------- */
   var lbImg = lightbox.querySelector("img");
   var lbCap = lightbox.querySelector(".lightbox-bar p");
@@ -157,9 +142,19 @@
   var shots = [];
   var at = 0;
   var lastFocus = null;
+  var galleryFigures = Array.from(document.querySelectorAll(".moments figure"));
+  galleryFigures.forEach(function (figure, i) {
+    var trigger = el("button", "moment-open");
+    trigger.type = "button";
+    var caption = figure.querySelector("figcaption");
+    var photo = figure.querySelector("img");
+    trigger.setAttribute("aria-label", "View photo: " + (caption ? caption.textContent : photo.alt));
+    trigger.addEventListener("click", function () { openLb(i); });
+    figure.appendChild(trigger);
+  });
 
   function collect() {
-    shots = [].slice.call(document.querySelectorAll(".moments figure")).map(function (f) {
+    shots = galleryFigures.map(function (f) {
       var img = f.querySelector("img");
       var cap = f.querySelector("figcaption");
       return { src: img.currentSrc || img.src, alt: img.alt || "", cap: cap ? cap.textContent : "" };
@@ -181,12 +176,12 @@
     lastFocus = document.activeElement;
     lightbox.classList.add("open");
     body.style.overflow = "hidden";
-    lightbox.querySelector('[data-lb="next"]').focus();
+    lightbox.querySelector('[data-lb="close"]').focus();
   }
   function closeLb() {
     lightbox.classList.remove("open");
     body.style.overflow = "";
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
   function step(d) {
     if (!shots.length) return;
@@ -194,12 +189,6 @@
     paint();
   }
   document.addEventListener("click", function (e) {
-    var fig = e.target.closest(".moments figure");
-    if (fig && !e.target.closest("a")) {
-      var figs = [].slice.call(document.querySelectorAll(".moments figure"));
-      openLb(figs.indexOf(fig));
-      return;
-    }
     var lb = e.target.closest("[data-lb]");
     if (lb) {
       var k = lb.dataset.lb;
@@ -227,6 +216,7 @@
   ];
   var shown = actions.slice();
   var pick = 0;
+  var cmdLastFocus;
 
   function renderCmd() {
     cmdList.innerHTML = shown.map(function (a, i) {
@@ -241,22 +231,21 @@
     renderCmd();
   }
   function openCmd() {
+    cmdLastFocus = document.activeElement;
     filter("");
     cmdInput.value = "";
     cmdk.classList.add("open");
     setTimeout(function () { cmdInput.focus(); }, 40);
   }
-  function closeCmd() { cmdk.classList.remove("open"); }
+  function closeCmd() {
+    cmdk.classList.remove("open");
+    if (cmdLastFocus) cmdLastFocus.focus({ preventScroll: true });
+  }
   function runCmd(a) {
     if (!a) return;
     closeCmd();
     if (a.run) return a.run();
-    var link = document.createElement("a");
-    link.href = a.go;
-    link.style.display = "none";
-    body.appendChild(link);
-    link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
-    setTimeout(function () { link.remove(); }, 0);
+    location.assign(a.go);
   }
   cmdInput.addEventListener("input", function () { filter(cmdInput.value); });
   cmdList.addEventListener("click", function (e) {
@@ -270,8 +259,9 @@
   cmdk.addEventListener("click", function (e) { if (e.target === cmdk) closeCmd(); });
 
   addEventListener("keydown", function (e) {
+    if (document.querySelector(".film-dialog[open]")) return;
     var k = e.key.toLowerCase();
-    if ((e.metaKey || e.ctrlKey) && k === "k") {
+    if ((e.metaKey || e.ctrlKey) && k === "k" && !lightbox.classList.contains("open")) {
       e.preventDefault();
       cmdk.classList.contains("open") ? closeCmd() : openCmd();
       return;
@@ -281,11 +271,18 @@
       if (cmdk.classList.contains("open")) return closeCmd();
     }
     if (lightbox.classList.contains("open")) {
+      if (e.key === "Tab") {
+        var controls = Array.from(lightbox.querySelectorAll("[data-lb]"));
+        var index = controls.indexOf(document.activeElement);
+        e.preventDefault();
+        controls[(index + (e.shiftKey ? -1 : 1) + controls.length) % controls.length].focus();
+      }
       if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
       if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
       return;
     }
     if (cmdk.classList.contains("open")) {
+      if (e.key === "Tab") { e.preventDefault(); cmdInput.focus(); }
       if (e.key === "ArrowDown") { e.preventDefault(); pick = Math.min(shown.length - 1, pick + 1); renderCmd(); }
       if (e.key === "ArrowUp") { e.preventDefault(); pick = Math.max(0, pick - 1); renderCmd(); }
       if (e.key === "Enter") { e.preventDefault(); runCmd(shown[pick]); }
@@ -305,12 +302,5 @@
     if (e.target && e.target.id === "interestForm") say("Opening your email with the details filled in");
   });
 
-  /* ---------------- re-run DOM-dependent bits after SPA swaps ---------------- */
-  function mount() { heroCue(); markLazy(); navIndicator(); }
-  mount();
-  var main = document.getElementById("main");
-  if (main && window.MutationObserver) {
-    var mo = new MutationObserver(function () { setTimeout(mount, 60); onScroll(); });
-    mo.observe(main, { childList: true });
-  }
+  markLazy();
 })();
