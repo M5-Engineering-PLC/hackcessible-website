@@ -1,0 +1,46 @@
+<svg width="1900" height="600" viewBox="0 0 1900 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">M5 engineering logo, light mode</title>
+  <desc id="desc">M5 engineering wordmark with five vertical stripes clipped inside the M5 letter shapes.</desc>
+
+  <defs>
+    <clipPath id="m5-letter-clip" clipPathUnits="userSpaceOnUse">
+      <text
+        x="0"
+        y="300"
+        font-family="Times New Roman, Times, Georgia, serif"
+        font-weight="900"
+        font-size="360"
+        letter-spacing="0.01em">M5</text>
+    </clipPath>
+  </defs>
+
+  <g transform="translate(130 150) skewX(-13)">
+    <g clip-path="url(#m5-letter-clip)">
+      <rect x="0" y="0" width="140" height="340" fill="#FFFFFF"/>
+      <rect x="140" y="0" width="140" height="340" fill="#B2C4CD"/>
+      <rect x="280" y="0" width="140" height="340" fill="#8CDCF8"/>
+      <rect x="420" y="0" width="140" height="340" fill="#085876"/>
+      <rect x="560" y="0" width="140" height="340" fill="#0C1C27"/>
+    </g>
+    <text
+      x="0"
+      y="300"
+      font-family="Times New Roman, Times, Georgia, serif"
+      font-weight="900"
+      font-size="360"
+      letter-spacing="0.01em"
+      fill="none"
+      stroke="#0C1C27"
+      stroke-width="4"
+      stroke-linejoin="round">M5</text>
+    <text
+      x="600"
+      y="300"
+      font-family="Times New Roman, Times, Georgia, serif"
+      font-weight="700"
+      font-size="172"
+      letter-spacing="0.01em"
+      text-transform="lowercase"
+      fill="#0A4155">engineering</text>
+  </g>
+</svg>

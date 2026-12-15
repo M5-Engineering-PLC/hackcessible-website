@@ -25,7 +25,7 @@ document.querySelectorAll('a[href^="mailto:"]').forEach(function (link) {
   if (link.textContent === CONTACT.CIME || link.textContent === CONTACT.MAILBOX) link.textContent = address;
 });
 
-var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a><button type="button" data-access aria-haspopup="dialog">Accessibility preferences</button><a href="/accessibility.html">Accessibility statement</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
+var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts.html">Cohorts</a><a href="/people.html">People</a><a href="/contact.html">Contact</a><a href="/apply.html">Apply for 2027</a><a href="/accessibility">Accessibility</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div></footer>';
 /* Footer social links. Each opens in a new tab, which screen readers are told about;
    icons are decorative so the visible name is the accessible name. */
 var socials=[
@@ -34,7 +34,7 @@ var socials=[
 ["https://www.tiktok.com/@hackcessiblekenya","TikTok","M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"]
 ];
 var footBrand=document.querySelector("#site-footer .foot>div");
-if(footBrand)footBrand.insertAdjacentHTML("beforeend",'<strong class="foot-follow" id="footFollow">Follow us</strong><ul class="foot-social" aria-labelledby="footFollow">'+socials.map(function(s){return '<li><a class="social-'+s[1].toLowerCase()+'" href="'+s[0]+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">'+(s[1]==="Instagram"?'<defs><linearGradient id="footer-instagram-gradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#e06c0b"/><stop offset=".45" stop-color="#db2676"/><stop offset="1" stop-color="#833ab4"/></linearGradient></defs>':'')+'<path fill-rule="evenodd" d="'+s[2]+'"/></svg><span>'+s[1]+'</span><span class="sr-only"> (opens in a new tab)</span></a></li>'}).join("")+'</ul>');
+if(footBrand)footBrand.insertAdjacentHTML("beforeend",'<ul class="foot-social" aria-label="Social media">'+socials.map(function(s){return '<li><a class="social-'+s[1].toLowerCase()+'" href="'+s[0]+'" target="_blank" rel="noopener" aria-label="'+s[1]+' (opens in a new tab)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">'+(s[1]==="Instagram"?'<defs><linearGradient id="footer-instagram-gradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#e06c0b"/><stop offset=".45" stop-color="#db2676"/><stop offset="1" stop-color="#833ab4"/></linearGradient></defs>':'')+'<path fill-rule="evenodd" d="'+s[2]+'"/></svg></a></li>'}).join("")+'</ul>');
 var sourceIcons = new Map(socials.map(function (s) { return [s[1], s[2]]; }));
 sourceIcons.set("WhatsApp", "M12 1a11 11 0 1 1-5.4 20.6L1 23l1.5-5.5A11 11 0 0 1 12 1zm0 2a9 9 0 0 0-7.4 14.1L3.8 20l3.1-.8A9 9 0 1 0 12 3zM8 6.8q1-.5 1.4.4l1 2.4q.2.5-1 1.6 1.1 2.2 3.8 3.4l1.3-1.5 3 1.4q.2 2.6-2.5 3-3.6 0-7.3-4.5Q5 9 8 6.8z");
 document.querySelectorAll(".source-options input").forEach(function (input) {
@@ -150,17 +150,20 @@ function celebrateApply(link) {
 }
 
 const applyLinks = ".apply-cta[href], .door-interest[href]";
-function showApplyFeedback(event) {
-  if (reduceMotion() || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+document.addEventListener("pointerover", event => {
+  if (reduceMotion() || event.pointerType !== "mouse") return;
   const link = event.target.closest(applyLinks);
-  if (link && link.getAttribute("aria-current") !== "page") celebrateApply(link);
-}
-document.addEventListener("pointerdown", event => {
-  if (event.pointerType === "mouse") showApplyFeedback(event);
+  if (link && !link.contains(event.relatedTarget) && link.getAttribute("aria-current") !== "page") {
+    celebrateApply(link);
+  }
 });
 document.addEventListener("click", event => {
-  if (event.detail === 0 || event.pointerType === "touch" || event.pointerType === "pen" || event.sourceCapabilities?.firesTouchEvents) {
-    showApplyFeedback(event);
+  if (reduceMotion() || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest(applyLinks);
+  const arrow = link?.querySelector(".cta-arrow");
+  if (arrow && link.getAttribute("aria-current") !== "page") {
+    arrow.animate([{ transform: "translate(0)", opacity: 1 }, { transform: "translate(.9em, -.55em)", opacity: 0 }],
+      { duration: 180, easing: "cubic-bezier(.2,.7,.3,1)" });
   }
 });
 addEventListener("pagehide", () => document.querySelectorAll(".apply-burst").forEach(burst => burst.remove()));

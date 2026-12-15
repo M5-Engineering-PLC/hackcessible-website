@@ -36,7 +36,7 @@ test('People keeps Sheffield as inspiration and names M5 Engineering', async () 
   // The M5 plate used to hold a bare "M5" glyph with the name bolted underneath
   // as text. It now carries the real M5 Engineering lockup, which sets the name
   // itself, so the mark names the company the way the AKU and KU marks do.
-  assert.match(people, /<img class="mark-m5" src="images\/site\/m5-engineering\.webp" alt="M5 Engineering"/);
+  assert.match(people, /<img class="mark-m5" src="images\/site\/m5-engineering-light\.svg" alt="M5 Engineering"/);
   assert.doesNotMatch(people, /<strong>M5 Engineering<\/strong>/);
   assert.match(people, /Model inspiration[\s\S]*University of Sheffield/);
   assert.doesNotMatch(people, /not presented as an official programme partner/);
