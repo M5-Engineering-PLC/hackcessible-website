@@ -9,6 +9,7 @@
   const reviewIndex = stages.length - 1;
   const review = document.getElementById("applyReview");
   const availabilityNotice = document.getElementById("applyAvailability");
+  const updatedNotice = document.getElementById("applyUpdated");
   const required = form.querySelector(".apply-required");
   const status = document.getElementById("applyStatus");
   const errorSummary = document.getElementById("applyErrors");
@@ -41,6 +42,11 @@
   const motivation = form.elements.motivation;
   const count = document.getElementById("ap-motivation-count");
   const draftKey = "hk-apply-2027-draft";
+  /* Version 3 added the "How you think" step. Older drafts keep their answers
+     and get a one-time note about the new questions. */
+  const draftVersion = 3;
+  const updatedKey = "hk-apply-2027-questions-updated-seen";
+  const newQuestionsStage = 3;
   const fields = stages.slice(0, reviewIndex).map((stage) => {
     const names = new Set([...stage.querySelectorAll("[name]")].map((field) => field.name));
     return [...names].map((name) => [...form.elements].filter((field) => field.name === name));
@@ -214,7 +220,7 @@
       const field = group[0];
       if (!field.disabled && (includePrivate || !field.hasAttribute("data-private"))) answers[field.name] = fieldValue(group);
     }
-    return { version: 2, step: stageIndex, answers };
+    return { version: draftVersion, step: stageIndex, answers };
   }
 
   function flushDraft() {
@@ -236,9 +242,23 @@
     const saved = session?.answers ? session : local;
     if (!saved) return;
     fillDraft(saved.answers || saved);
+    const outdated = saved.version !== draftVersion;
     if (Number.isInteger(saved.step)) stageIndex = Math.max(0, Math.min(reviewIndex, saved.step));
+    if (outdated) {
+      stageIndex = Math.min(stageIndex, newQuestionsStage);
+      announceNewQuestions();
+    }
     draftStatus.textContent = local ? "Saved on this device" : "Saved in this tab";
     form.elements.consent.checked = false;
+  }
+
+  function announceNewQuestions() {
+    let seen = false;
+    try { seen = window.localStorage.getItem(updatedKey) === "1"; } catch {}
+    if (seen) return;
+    try { window.localStorage.setItem(updatedKey, "1"); } catch {}
+    updatedNotice.textContent = "We’ve added three new questions and more team options. Your earlier answers are still here. Please answer the new questions before you submit.";
+    updatedNotice.hidden = false;
   }
 
   function closeList() {
@@ -338,6 +358,7 @@
     }
     if (field.minLength > 0 && value.length < field.minLength) {
       if (field === motivation) return "Write at least 40 characters about why you want to join.";
+      if (field.dataset.short) return field.dataset.short;
       return labelFor(field) + " must be at least " + field.minLength + " characters.";
     }
     if (field.maxLength > 0 && value.length > field.maxLength) {

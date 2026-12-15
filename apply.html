@@ -25,11 +25,11 @@
         <div><dt>In-person days</dt><dd>3</dd></div>
       </dl>
     </section>
-  <p class="apply-note">About 10 minutes. No account needed.</p>
+  <p class="apply-note">About 20 minutes. No account needed.</p>
   </div>
     <div class="apply-progress">
-      <p id="applyStep" aria-live="polite">Step 1 of 5</p>
-      <progress max="5" value="1" aria-label="Application progress"></progress>
+      <p id="applyStep" aria-live="polite">Step 1 of 6</p>
+      <progress max="6" value="1" aria-label="Application progress"></progress>
     </div>
 </header>
 
@@ -38,6 +38,7 @@
 
   <form id="applyForm" class="apply-form" method="post" action="/api/apply" novalidate autocomplete="on" inert>
     <p id="applyAvailability" class="apply-availability" role="status" hidden></p>
+    <p id="applyUpdated" class="apply-availability" role="status" hidden></p>
     <p class="apply-required">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
     <div class="field-error" id="applyErrors" tabindex="-1" hidden></div>
 
@@ -77,6 +78,11 @@
         <label><input type="checkbox" name="skills" value="Health or clinical"> Health or clinical</label>
         <label><input type="checkbox" name="skills" value="Research or writing"> Research or writing</label>
         <label><input type="checkbox" name="skills" value="Business or project management"> Business or project management</label>
+        <label><input type="checkbox" name="skills" value="AI and agent orchestration"> AI and agent orchestration</label>
+        <label><input type="checkbox" name="skills" value="Software and apps"> Software and apps</label>
+        <label><input type="checkbox" name="skills" value="Design and accessibility"> Design and accessibility</label>
+        <label><input type="checkbox" name="skills" value="Storytelling and media"> Storytelling and media</label>
+        <label><input type="checkbox" name="skills" value="Community and lived experience"> Community and lived experience</label>
         <label><input type="checkbox" name="skills" value="Other" aria-controls="otherSkill"> Other</label>
         </div>
       </fieldset>
@@ -92,6 +98,14 @@
         <label class="sr-only" for="ap-link-2">Link 2</label><input id="ap-link-2" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300">
         <label class="sr-only" for="ap-link-3">Link 3</label><input id="ap-link-3" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300">
       </fieldset>
+    </section>
+
+    <section class="apply-stage" data-stage hidden>
+      <h2 tabindex="-1" aria-describedby="applyStep">How you think</h2>
+      <p class="hint">There are no right answers. We want to see what you notice and how you work.</p>
+      <div class="field"><label for="ap-problem">Name one persistent problem you&#39;ve seen in Kenya that affects people with disabilities, and what you&#39;d change about it. <span aria-hidden="true">*</span></label><p class="hint" id="ap-problem-hint">A few honest sentences, between 40 and 1,000 characters.</p><textarea id="ap-problem" data-missing="Tell us about a problem you have seen and what you would change" data-short="Write at least 40 characters about the problem and what you would change." name="persistent_problem" data-review="A persistent problem in Kenya" rows="5" required minlength="40" maxlength="1000" aria-describedby="ap-problem-hint"></textarea></div>
+      <div class="field"><label for="ap-built">Tell us about something you made, fixed or started, and what went wrong along the way. <span aria-hidden="true">*</span></label><p class="hint" id="ap-built-hint">A few honest sentences, between 40 and 1,000 characters.</p><textarea id="ap-built" data-missing="Tell us about something you made, fixed or started" data-short="Write at least 40 characters about what you made and what went wrong." name="something_built" data-review="Something you made, fixed or started" rows="5" required minlength="40" maxlength="1000" aria-describedby="ap-built-hint"></textarea></div>
+      <div class="field"><label for="ap-needs">How would you find out what a person with a disability actually needs before you build anything? <span aria-hidden="true">*</span></label><p class="hint" id="ap-needs-hint">A few honest sentences, between 40 and 1,000 characters.</p><textarea id="ap-needs" data-missing="Tell us how you would find out what someone needs" data-short="Write at least 40 characters about how you would find out what someone needs." name="user_needs" data-review="Finding out what someone needs" rows="5" required minlength="40" maxlength="1000" aria-describedby="ap-needs-hint"></textarea></div>
     </section>
 
     <section class="apply-stage" data-stage hidden>
@@ -149,5 +163,5 @@
   </div>
 </section>
 </div>
-<script defer src="apply-form.js?v=20261215j"></script>
+<script defer src="apply-form.js?v=20261215k"></script>
 </main><div id="site-footer"></div><script src="site.js?v=20261215i"></script><script src="enhancements.js?v=20261215i"></script></body></html>

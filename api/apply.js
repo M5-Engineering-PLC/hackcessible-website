@@ -15,12 +15,20 @@ const LIMITS = {
   gender: [0, 40, false], institution: [2, 160, true], programme: [2, 160, true],
   year_of_study: [2, 40, true], motivation: [40, 1500, true], experience: [0, 1000, false],
   availability: [2, 10, true], access_needs: [0, 1000, false], heard_from: [2, 160, true],
-  other_skill: [0, 120, false], referred_by: [0, 120, false]
+  other_skill: [0, 120, false], referred_by: [0, 120, false],
+  persistent_problem: [40, 1000, true], something_built: [40, 1000, true], user_needs: [40, 1000, true]
 };
+/* Labels for the three "How you think" answers, in form order. */
+const QUESTIONS = [
+  ["persistent_problem", "A persistent problem in Kenya"],
+  ["something_built", "Something they made, fixed or started"],
+  ["user_needs", "Finding out what someone needs"]
+];
 const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "5th year or above", "Postgraduate", "Recent graduate"];
 const AVAIL = ["yes", "partly", "no"];
 const GENDERS = ["", "Male", "Female"];
-const SKILLS = ["Electronics or hardware", "Software or coding", "Design or making", "Health or clinical", "Research or writing", "Business or project management", "Other"];
+const SKILLS = ["Electronics or hardware", "Software or coding", "Design or making", "Health or clinical", "Research or writing", "Business or project management",
+  "AI and agent orchestration", "Software and apps", "Design and accessibility", "Storytelling and media", "Community and lived experience", "Other"];
 
 function clean(v) { return typeof v === "string" ? v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim() : ""; }
 
@@ -104,12 +112,16 @@ module.exports = async function handler(req, res) {
   }
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
-  if (!body || typeof body !== "object" || Array.isArray(body) || JSON.stringify(body).length > 12000) return res.status(400).json({ errors: ["The application could not be read"] });
+  if (!body || typeof body !== "object" || Array.isArray(body) || JSON.stringify(body).length > 16000) return res.status(400).json({ errors: ["The application could not be read"] });
 
   const reference = "HK27-" + crypto.randomBytes(3).toString("hex").toUpperCase();
   /* Honeypot: bots fill every field. Pretend success, store nothing. */
   if (clean(body.website)) return res.status(200).json({ ok: true, reference });
 
+  /* A tab opened before the new questions shipped sends none of them. */
+  if (QUESTIONS.every(([key]) => body[key] === undefined)) {
+    return res.status(400).json({ errors: ["We’ve added three new questions. Refresh this page to answer them. Your answers so far are saved in this browser."] });
+  }
   const { errors, row } = validate(body);
   if (errors.length) return res.status(400).json({ errors });
 
@@ -122,6 +134,11 @@ module.exports = async function handler(req, res) {
     /* Apps Script answers with a redirect to its output; fetch follows it. */
     // The deployed Sheet and PDF read only the original two columns.
     const application = { ...row };
+    // An Apps Script without the new columns still stores the new answers:
+    // it gets them inside "motivation". A current script uses "why" and the
+    // separate fields instead.
+    application.why = row.motivation;
+    application.motivation = [row.motivation, ...QUESTIONS.map(([key, label]) => label + ":\n" + row[key])].join("\n\n");
     if (row.other_skill) application.skills = row.skills.map(skill => skill === "Other" ? "Other: " + row.other_skill : skill);
     if (row.referred_by) application.heard_from += ": " + row.referred_by;
     const r = await fetch(url, {
