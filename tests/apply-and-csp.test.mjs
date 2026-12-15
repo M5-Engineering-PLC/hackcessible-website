@@ -32,7 +32,7 @@ test("navigation advertises an external prerender ruleset with a browser-readabl
 test("apply endpoint validates and normalises applications", () => {
   const { validate } = require("../api/apply.js");
   const good = { full_name: "Wanjiru K", email: "w@example.com", phone: "+254 712 345 678", institution: "KU", programme: "Law",
-    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"] };
+    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"], links: ["https://example.com/portfolio"] };
   for (const gender of ["Male", "Female"]) {
     const result = validate({ ...good, gender });
     assert.deepEqual(result.errors, []);
@@ -57,7 +57,10 @@ test("apply endpoint validates and normalises applications", () => {
   assert.ok(validate({ ...good, email: "nope" }).errors.length > 0);
   assert.ok(validate({ ...good, year_of_study: "DROP TABLE" }).errors.length > 0);
   assert.ok(validate({ ...good, motivation: "short" }).errors.length > 0);
-  assert.deepEqual(validate({ ...good, links: ["https://youtu.be/x", " "] }).row.links, ["https://youtu.be/x"]);
+  for (const links of [undefined, [], ["", " "]]) {
+    assert.ok(validate({ ...good, links }).errors.includes("Add at least one link to your work."));
+  }
+  assert.deepEqual(validate({ ...good, links: ["", "https://youtu.be/x", " "] }).row.links, ["https://youtu.be/x"]);
   assert.ok(validate({ ...good, links: ["javascript:alert(1)"] }).errors.length > 0);
   assert.ok(validate({ ...good, links: ["https://a.b", "https://a.b", "https://a.b", "https://a.b"] }).errors.length > 0);
 });
@@ -88,7 +91,7 @@ test("apply succeeds only when storage acknowledges that application", async (t)
     body: {
       full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
       institution: "Test College", programme: "Design", year_of_study: "2nd year",
-      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes"
+      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com/work"]
     }
   };
   let result;
@@ -151,7 +154,7 @@ test("only new, stored applications get a receipt and delivery cannot undo stora
     full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
     institution: "Test College", programme: "Design", year_of_study: "2nd year",
     motivation: "I want to learn how to prototype with <co-designers> & students.", availability: "yes", consent: "yes",
-    skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo"
+    skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo", links: ["https://example.com/work"]
   };
   const request = { method: "POST", headers: { "content-type": "application/json" }, body };
   const response = { setHeader() {}, status(code) { this.code = code; return this; }, json(data) { return data; } };
@@ -230,4 +233,16 @@ test("the sheet probe writes nothing and a PDF failure cannot undo a saved appli
   assert.deepEqual(post({ secret: "test-only", application: { reference: "HK27-000001", email: "synthetic@example.com" } }),
     { ok: true, reference: "HK27-000001" });
   assert.equal(rows.length, 1);
+});
+
+test("work links: the form requires one URL, not a specific slot or platform", () => {
+  const html = readFileSync(new URL("../apply.html", import.meta.url), "utf8");
+  assert.match(html, /<legend>Links to your work <span aria-hidden="true">\*<\/span><\/legend>/);
+  assert.match(html, /Add at least one link, up to three/);
+  const js = readFileSync(new URL("../apply-form.js", import.meta.url), "utf8");
+  const fn = js.match(/function errorsFor\(index\) \{[\s\S]*?\n  \}\n/)[0];
+  const validate = new Function("fields", "reviewIndex", "validationMessage", fn + "return errorsFor(0);");
+  const link = value => ({ name: "links", type: "url", value });
+  assert.equal(validate([[[link(" "), link(""), link("")]]], 4, () => "").length, 1);
+  assert.equal(validate([[[link(""), link("https://example.com/work"), link("")]]], 4, () => "").length, 0);
 });
