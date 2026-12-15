@@ -59,7 +59,7 @@ test('Contact offers sponsorship and sends students to Apply', async () => {
   const contact = await read('contact.html');
   assert.doesNotMatch(contact, /interestForm|contact-switch|student interest/i);
   assert.match(contact, /<h1>Sponsor a cohort<\/h1>/);
-  assert.match(contact, /href="mailto:nbi.cime@aku.edu[^ "<>]*">Get in conversation/);
+  assert.match(contact, /href="mailto:info@hackcessible\.co\.ke[^ "<>]*">Get in conversation/);
   assert.match(contact, /href="apply.html">Students: apply now/);
 });
 

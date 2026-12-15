@@ -6,11 +6,13 @@ const root = new URL('..', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 
 test('site-wide routes and contact address stay canonical', async () => {
-  const files = await Promise.all(['index.html', 'cohorts.html', 'people.html', 'contact.html', 'site.js', 'enhancements.js'].map(read));
+  const files = await Promise.all(['index.html', 'cohorts.html', 'people.html', 'contact.html', 'apply.html', 'accessibility.html', 'site.js', 'enhancements.js'].map(read));
   const source = files.join('\n');
+  assert.doesNotMatch(source, /mailto:[^"\s]*[?&]cc=/i);
   assert.doesNotMatch(source, /href="(?:index|groups)\.html"[^>]*>[^<]*Cohort/i);
-  for (const match of source.matchAll(/mailto:([^?"'&]+)/g)) assert.equal(match[1], 'nbi.cime@aku.edu');
-  assert.match(files[4], /href="\/?cohorts\.html">Cohorts/);
+  for (const match of source.matchAll(/mailto:([^?"'&]+)/g)) assert.equal(match[1], 'info@hackcessible.co.ke');
+  assert.match(files[6], /const address = "info@hackcessible\.co\.ke"/);
+  assert.match(files[6], /href="\/?cohorts\.html">Cohorts/);
 });
 
 test('reported typography, light theme and footer hover fixes are present', async () => {

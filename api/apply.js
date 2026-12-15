@@ -78,6 +78,7 @@ async function sendConfirmation(row) {
     "Thank you for applying to Hackcessible Kenya Cohort 2027.",
     "Your reference is " + row.reference + ".",
     "We are reviewing applications. We will email you before the cohort starts on 25 January 2027. Shortlisted applicants will receive the dates for the three in-person days.",
+    "Replies to this email are rejected. If you need help, email info@hackcessible.co.ke.",
     "Your answers",
     ...answers
   ].join("\n\n");

@@ -197,6 +197,7 @@ test("only new, stored applications get a receipt and delivery cannot undo stora
   assert.deepEqual(mail.to, [body.email]);
   assert.equal(mail.bcc, undefined);
   assert.ok(mail.text.includes(reference) && mail.text.includes(body.motivation));
+  assert.match(mail.text, /Replies to this email are rejected.*info@hackcessible\.co\.ke/);
   assert.ok(mail.html.includes("&lt;co-designers&gt; &amp; students"));
   env.MAIL_BCC = "copy@example.org";
   await submit();
