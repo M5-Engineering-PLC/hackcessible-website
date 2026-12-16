@@ -437,7 +437,7 @@
           value = group.find((field) => field.checked)?.labels[0].textContent.trim() || "";
         }
         if (first.tagName === "SELECT" && value) value = first.selectedOptions[0]?.textContent || "";
-        const fallback = first.name === "gender" ? "Not provided (optional)" : "No answer";
+        const fallback = first.name === "gender" ? "Not selected" : "No answer";
         answers.append(node("dt", label), node("dd", value.trim() || fallback));
       }
       card.append(row, answers);
