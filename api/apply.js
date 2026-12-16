@@ -77,7 +77,8 @@ async function sendTeamCopy(row) {
     .map(([key, value]) => {
       const label = key.replaceAll("_", " ");
       const answer = Array.isArray(value) ? value.join(", ") : value;
-      return label[0].toUpperCase() + label.slice(1) + ": " + (answer || "No answer");
+      const fallback = key === "gender" ? "Not provided (optional)" : "No answer";
+      return label[0].toUpperCase() + label.slice(1) + ": " + (answer || fallback);
     });
   const text = [
     "New application to Hackcessible Kenya Cohort 2027.",
