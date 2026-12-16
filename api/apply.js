@@ -12,7 +12,7 @@ const crypto = require("crypto");
 
 const LIMITS = {
   full_name: [2, 120, true], email: [5, 200, true], phone: [7, 30, true],
-  gender: [0, 40, false], institution: [2, 160, true], programme: [2, 160, true],
+  gender: [1, 40, true], institution: [2, 160, true], programme: [2, 160, true],
   year_of_study: [2, 40, true], motivation: [40, 1500, true], experience: [0, 1000, false],
   availability: [2, 10, true], access_needs: [0, 1000, false], heard_from: [2, 160, true],
   other_skill: [0, 120, false], referred_by: [0, 120, false],
@@ -26,7 +26,7 @@ const QUESTIONS = [
 ];
 const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "5th year or above", "Postgraduate", "Recent graduate"];
 const AVAIL = ["yes", "partly", "no"];
-const GENDERS = ["", "Male", "Female"];
+const GENDERS = ["Male", "Female"];
 const SKILLS = ["Electronics or hardware", "Software or coding", "Design or making", "Health or clinical", "Research or writing", "Business or project management",
   "AI and agent orchestration", "Software and apps", "Design and accessibility", "Storytelling and media", "Community and lived experience", "Other"];
 
@@ -44,7 +44,7 @@ function validate(body) {
   if (row.phone && !/^\+?[0-9 ()-]{7,20}$/.test(row.phone)) errors.push("phone number looks wrong");
   if (row.year_of_study && !YEARS.includes(row.year_of_study)) errors.push("year of study is not one of the options");
   if (row.availability && !AVAIL.includes(row.availability)) errors.push("availability is not one of the options");
-  if (!GENDERS.includes(row.gender || "")) errors.push("gender is not one of the options");
+  if (row.gender && !GENDERS.includes(row.gender)) errors.push("gender is not one of the options");
   const skills = Array.isArray(body.skills) ? body.skills.map(clean).filter((s) => SKILLS.includes(s)) : [];
   row.skills = [...new Set(skills)];
   if (!row.skills.includes("Other")) row.other_skill = null;
@@ -77,8 +77,7 @@ async function sendTeamCopy(row) {
     .map(([key, value]) => {
       const label = key.replaceAll("_", " ");
       const answer = Array.isArray(value) ? value.join(", ") : value;
-      const fallback = key === "gender" ? "Not provided (optional)" : "No answer";
-      return label[0].toUpperCase() + label.slice(1) + ": " + (answer || fallback);
+      return label[0].toUpperCase() + label.slice(1) + ": " + (answer || "No answer");
     });
   const text = [
     "New application to Hackcessible Kenya Cohort 2027.",
