@@ -406,7 +406,11 @@
 .apply-facts .date-pop {
   background: none;
   padding: 0;
-  color: var(--blue);
   font-size: 1.2em;
   font-weight: 800;
 }
+/* Colours from the Hackcessible wheel: green to start, red to finish. */
+.apply-facts .date-start { color: #1b8943; }
+.apply-facts .date-end { color: #ce2028; }
+[data-theme=dark] .apply-facts .date-start { color: #4cc47a; }
+[data-theme=dark] .apply-facts .date-end { color: #ff6b6f; }
