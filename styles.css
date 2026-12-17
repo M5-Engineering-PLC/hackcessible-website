@@ -943,11 +943,14 @@ html { scroll-padding-bottom: 5rem; }
   :root[data-entrance="home"]:not([data-motion]) .nav .brand-word {
     opacity: 0;
   }
+  :root[data-entrance="home"]:not([data-motion]) .opening-lockup {
+    animation: lockup-fly 2100ms both;
+  }
   :root[data-entrance="home"]:not([data-motion]) .opening-lockup .brand-mark svg {
-    animation: brand-drop 2100ms both, lockup-fly 2100ms both;
+    animation: brand-drop 2100ms both;
   }
   :root[data-entrance="home"]:not([data-motion]) .opening-lockup .brand-word {
-    animation: word-meet 2100ms both, lockup-fly 2100ms both;
+    animation: word-meet 2100ms both;
   }
   :root[data-entrance="home"]:not([data-motion]) .home-hero > picture {
     animation: hero-fall 2100ms both;
@@ -970,46 +973,31 @@ html { scroll-padding-bottom: 5rem; }
   background: transparent;
   box-shadow: none;
 }
-.opening-lockup > span { position: relative; }
-.opening-word { width: 436px; height: 94px; }
-.opening-lockup svg {
-  display: block;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 100%;
-  height: 100%;
-  translate: -50% -50%;
-  overflow: visible;
-  transition: none;
-}
+/* The lockup flies as one composited unit (translate + scale) so the wheel and word move together. */
+.opening-lockup { transform-origin: 56px 50%; }
+.opening-lockup .brand-mark svg { display: block; width: 100%; height: 100%; transition: none; }
+.opening-word { display: block; width: 436px; height: 94px; }
+.opening-lockup svg.brand-word { display: block; width: 100%; height: 100%; overflow: visible; }
 .opening-lockup .brand-word { --landing-fill: #000; }
 [data-theme=dark] .opening-lockup .brand-word { --landing-fill: var(--ink); }
 .opening-lockup .brand-word text { fill: inherit; }
 @keyframes brand-drop {
   0% { opacity: 0; transform: scale(.7) rotate(-120deg); animation-timing-function: cubic-bezier(.23,1,.32,1); }
   15% { opacity: 1; }
-  45% { transform: rotate(240deg); animation-timing-function: cubic-bezier(.65,0,.35,1); }
-  88%, 100% { transform: rotate(360deg); }
+  45% { transform: rotate(960deg); animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  88%, 100% { transform: rotate(1080deg); }
+}
+}
 }
 @keyframes word-meet {
-  0%, 12% { opacity: 0; transform: translateX(45vw); animation-timing-function: cubic-bezier(.16,1,.3,1); }
-  0%, 48% { fill: #fff; }
-  42%, 48% { opacity: 1; transform: none; }
-  88%, 100% { opacity: var(--flight-opacity, 1); fill: var(--landing-fill); transform: none; }
+  0%, 12% { opacity: 0; fill: #fff; transform: translateX(45vw); animation-timing-function: cubic-bezier(.16,1,.3,1); }
+  42% { opacity: 1; transform: none; }
+  48% { fill: #fff; transform: none; animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  88%, 100% { opacity: var(--word-opacity, 1); fill: var(--landing-fill); transform: translate(var(--wx, 0px), var(--wy, 0px)) scale(var(--ws, 1)); }
 }
 @keyframes lockup-fly {
-  0%, 48% {
-    width: 100%;
-    height: 100%;
-    translate: -50% -50%;
-    animation-timing-function: cubic-bezier(.65,0,.35,1);
-  }
-  88%, 100% {
-    width: var(--flight-width, 100%);
-    height: var(--flight-height, 100%);
-    translate: calc(-50% + var(--flight-x, 0px)) calc(-50% + var(--flight-y, 0px));
-  }
+  0%, 48% { transform: none; animation-timing-function: cubic-bezier(.65,0,.35,1); }
+  88%, 100% { transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(var(--ts, .27)); }
 }
 @keyframes hero-drop {
   0%, 48% { clip-path: inset(0 0 0 0 round 0); }

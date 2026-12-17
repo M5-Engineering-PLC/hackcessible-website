@@ -121,25 +121,35 @@
     const wheelSlot = lockup.querySelector(".brand-mark");
     const navWheel = brand.querySelector(".brand-mark svg");
     const navWord = brand.querySelector(".brand-word");
-    const flights = [
-      { slot: wheelSlot, artwork: wheelSlot.firstElementChild, target: navWheel },
-      { slot: wordSlot, artwork: word, target: navWord }
-    ];
+    // Land on the nav artwork itself: one uniform scale for the whole lockup, plus a
+    // small correction on the word because the nav's gap and padding differ.
     function measureLanding() {
       if (root.dataset.entrance !== "home" || !lockup.offsetWidth) return;
-      const wheel = navWheel.getBoundingClientRect();
-      for (const { slot, artwork, target } of flights) {
-        const source = slot.getBoundingClientRect();
-        const destination = target.getBoundingClientRect();
-        const center = destination.width ? destination : wheel;
-        artwork.style.setProperty("--flight-x", (center.left + center.width / 2 - source.left - source.width / 2) + "px");
-        artwork.style.setProperty("--flight-y", (center.top + center.height / 2 - source.top - source.height / 2) + "px");
-        artwork.style.setProperty("--flight-width", destination.width + "px");
-        artwork.style.setProperty("--flight-height", destination.height + "px");
-        artwork.style.setProperty("--flight-opacity", destination.width ? "1" : "0");
-      }
+      const wheel = navWheel.getBoundingClientRect(), text = navWord.getBoundingClientRect();
+      const ox = lockup.offsetLeft + wheelSlot.offsetLeft + wheelSlot.offsetWidth / 2;
+      const oy = lockup.offsetTop + wheelSlot.offsetTop + wheelSlot.offsetHeight / 2;
+      const scale = wheel.width / wheelSlot.offsetWidth;
+      const navX = wheel.left + wheel.width / 2, navY = wheel.top + wheel.height / 2;
+      lockup.style.setProperty("--tx", navX - ox + "px");
+      lockup.style.setProperty("--ty", navY - oy + "px");
+      lockup.style.setProperty("--ts", scale);
+      const wx = lockup.offsetLeft + wordSlot.offsetLeft + wordSlot.offsetWidth / 2;
+      const wy = lockup.offsetTop + wordSlot.offsetTop + wordSlot.offsetHeight / 2;
+      const landsX = navX + (wx - ox) * scale, landsY = navY + (wy - oy) * scale;
+      const visible = text.width > 0;
+      word.style.setProperty("--word-opacity", visible ? "1" : "0");
+      if (!visible) return;
+      word.style.setProperty("--wx", (text.left + text.width / 2 - landsX) / scale + "px");
+      word.style.setProperty("--wy", (text.top + text.height / 2 - landsY) / scale + "px");
+      word.style.setProperty("--ws", text.width / (wordSlot.offsetWidth * scale));
     }
     measureLanding();
+    // Chrome resolves var() in keyframes when an animation starts, so restart the flight after measuring.
+    for (const element of [lockup, word]) {
+      element.style.animationName = "none";
+      void element.offsetWidth;
+      element.style.animationName = "";
+    }
     addEventListener("resize", measureLanding);
     const landingObserver = new ResizeObserver(measureLanding);
     landingObserver.observe(opening);

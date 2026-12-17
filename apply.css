@@ -401,3 +401,12 @@
   background: var(--panel);
 }
 .apply-availability a { overflow-wrap: anywhere; }
+
+/* Start and end dates read a step larger, in the brand blue. */
+.apply-facts .date-pop {
+  background: none;
+  padding: 0;
+  color: var(--blue);
+  font-size: 1.2em;
+  font-weight: 800;
+}
