@@ -112,13 +112,40 @@
     const lockup = document.createElement("div");
     lockup.className = "opening-lockup";
     lockup.innerHTML = brand.innerHTML;
+    const word = lockup.querySelector(".brand-word");
+    const wordSlot = document.createElement("span");
+    wordSlot.className = "opening-word";
+    word.replaceWith(wordSlot);
+    wordSlot.append(word);
     opening.append(lockup);
-    if (!lockup.offsetWidth) return;
-    const target = brand.querySelector(".brand-mark").getBoundingClientRect();
-    const own = lockup.firstElementChild;
-    opening.style.setProperty("--tx", (target.left + target.width / 2 - lockup.offsetLeft - own.offsetLeft - own.offsetWidth / 2) + "px");
-    opening.style.setProperty("--ty", (target.top + target.height / 2 - lockup.offsetTop - lockup.offsetHeight / 2) + "px");
-    opening.style.setProperty("--ts", target.width / own.offsetWidth);
+    const wheelSlot = lockup.querySelector(".brand-mark");
+    const navWheel = brand.querySelector(".brand-mark svg");
+    const navWord = brand.querySelector(".brand-word");
+    const flights = [
+      { slot: wheelSlot, artwork: wheelSlot.firstElementChild, target: navWheel },
+      { slot: wordSlot, artwork: word, target: navWord }
+    ];
+    function measureLanding() {
+      if (root.dataset.entrance !== "home" || !lockup.offsetWidth) return;
+      const wheel = navWheel.getBoundingClientRect();
+      for (const { slot, artwork, target } of flights) {
+        const source = slot.getBoundingClientRect();
+        const destination = target.getBoundingClientRect();
+        const center = destination.width ? destination : wheel;
+        artwork.style.setProperty("--flight-x", (center.left + center.width / 2 - source.left - source.width / 2) + "px");
+        artwork.style.setProperty("--flight-y", (center.top + center.height / 2 - source.top - source.height / 2) + "px");
+        artwork.style.setProperty("--flight-width", destination.width + "px");
+        artwork.style.setProperty("--flight-height", destination.height + "px");
+        artwork.style.setProperty("--flight-opacity", destination.width ? "1" : "0");
+      }
+    }
+    measureLanding();
+    addEventListener("resize", measureLanding);
+    const landingObserver = new ResizeObserver(measureLanding);
+    landingObserver.observe(opening);
+    landingObserver.observe(brand.closest(".nav"));
+    landingObserver.observe(navWord);
+    document.fonts?.addEventListener("loadingdone", measureLanding);
     if (document.getAnimations) {
       for (const animation of document.getAnimations()) {
         if (/^(hero-drop|hero-fall|brand-drop|word-meet|lockup-fly)$/.test(animation.animationName)) animation.currentTime = 0;
