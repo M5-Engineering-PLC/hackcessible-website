@@ -136,9 +136,13 @@
       const wx = lockup.offsetLeft + wordSlot.offsetLeft + wordSlot.offsetWidth / 2;
       const wy = lockup.offsetTop + wordSlot.offsetTop + wordSlot.offsetHeight / 2;
       const landsX = navX + (wx - ox) * scale, landsY = navY + (wy - oy) * scale;
-      const visible = text.width > 0;
-      word.style.setProperty("--word-opacity", visible ? "1" : "0");
-      if (!visible) return;
+      // Narrow desktops show only the wheel in the nav: the word stays visible and tucks into the wheel.
+      if (!text.width) {
+        word.style.setProperty("--wx", (navX - landsX) / scale + "px");
+        word.style.setProperty("--wy", (navY - landsY) / scale + "px");
+        word.style.setProperty("--ws", .12);
+        return;
+      }
       word.style.setProperty("--wx", (text.left + text.width / 2 - landsX) / scale + "px");
       word.style.setProperty("--wy", (text.top + text.height / 2 - landsY) / scale + "px");
       word.style.setProperty("--ws", text.width / (wordSlot.offsetWidth * scale));
@@ -158,7 +162,7 @@
     document.fonts?.addEventListener("loadingdone", measureLanding);
     if (document.getAnimations) {
       for (const animation of document.getAnimations()) {
-        if (/^(hero-drop|hero-fall|brand-drop|word-meet|lockup-fly)$/.test(animation.animationName)) animation.currentTime = 0;
+        if (/^(hero-drop|hero-fall|brand-drop|word-meet|lockup-fly|lockup-shrink|nav-brand-in)$/.test(animation.animationName)) animation.currentTime = 0;
       }
     }
   });
