@@ -40,7 +40,7 @@ test("navigation prefetches only public pages and briefly caches their documents
 
 test("apply endpoint validates and normalises applications", () => {
   const { validate } = require("../api/apply.js");
-  const good = { full_name: "Wanjiru K", email: "w@example.com", phone: "+254 712 345 678", institution: "KU", programme: "Law",
+  const good = { full_name: "Wanjiru K", gender: "Female", email: "w@example.com", phone: "+254 712 345 678", institution: "KU", programme: "Law",
     year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"], links: ["https://example.com/portfolio"],
     persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build." };
   for (const gender of ["Male", "Female"]) {
@@ -48,6 +48,7 @@ test("apply endpoint validates and normalises applications", () => {
     assert.deepEqual(result.errors, []);
     assert.equal(result.row.gender, gender);
   }
+  assert.ok(validate({ ...good, gender: "" }).errors.some(message => message.includes("gender")));
   assert.ok(validate({ ...good, gender: "self-described" }).errors.some(message => message.includes("gender")));
   const details = { ...good, skills: ["Other"], other_skill: " Sewing ", heard_from: "Friend", referred_by: " Jamie " };
   const { row, errors } = validate(details);
@@ -99,7 +100,7 @@ test("apply succeeds only when storage acknowledges that application", async (t)
     method: "POST",
     headers: { "content-type": "application/json" },
     body: {
-      full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
+      full_name: "Test Applicant", gender: "Female", email: "test@example.com", phone: "+254 700 000 000",
       institution: "Test College", programme: "Design", year_of_study: "2nd year",
       motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com/work"],
       persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build."
@@ -162,7 +163,7 @@ test("only new, stored applications send the team copy, never to the applicant, 
   process.env = env;
   t.after(() => { process.env = before; });
   const body = {
-    full_name: "Test Applicant", email: "test@example.com", phone: "+254 700 000 000",
+    full_name: "Test Applicant", gender: "Female", email: "test@example.com", phone: "+254 700 000 000",
     institution: "Test College", programme: "Design", year_of_study: "2nd year",
     motivation: "I want to learn how to prototype with <co-designers> & students.", availability: "yes", consent: "yes",
     skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo", links: ["https://example.com/work"],
@@ -281,7 +282,7 @@ test("the three new questions are required on the form and the server", () => {
   }
   assert.doesNotMatch(html, /Data and machine learning/);
   const { validate } = require("../api/apply.js");
-  const good = { full_name: "Test Applicant", email: "a@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
+  const good = { full_name: "Test Applicant", gender: "Female", email: "a@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
     year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes",
     links: ["https://example.com"], skills: ["AI and agent orchestration", "Community and lived experience"], ...newAnswers };
   const ok = validate(good);
@@ -303,7 +304,7 @@ test("an old tab without the new questions is told to refresh, and nothing is st
   let result;
   const response = { setHeader() {}, status(code) { result = { code }; return this; }, json(body) { result.body = body; } };
   await handler({ method: "POST", headers: { "content-type": "application/json" }, body: {
-    full_name: "Old Tab", email: "old@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
+    full_name: "Old Tab", gender: "Female", email: "old@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
     year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com"] } }, response);
   assert.equal(result.code, 400);
   assert.match(result.body.errors[0], /Refresh this page/);
@@ -323,7 +324,7 @@ test("the sheet gets the new answers in new end columns, and an older script sti
   const response = { setHeader() {}, status() { return this; }, json() {} };
   const motivation = "I want to learn how to prototype with co-designers.";
   await handler({ method: "POST", headers: { "content-type": "application/json" }, body: {
-    full_name: "Test Applicant", email: "t@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
+    full_name: "Test Applicant", gender: "Female", email: "t@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
     year_of_study: "2nd year", motivation, availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com"], ...newAnswers } }, response);
   assert.equal(sent.why, motivation);
   for (const value of Object.values(newAnswers)) assert.ok(sent.motivation.includes(value));
