@@ -8,4 +8,4 @@ Originals (about 79 MB each) are not stored in this repo.
 | hackcessible-kenya-9x16-v2.mp4 | Hackcessible_Kenya_1min_9x16_v2.mp4 | 58.4 s |
 | hackcessible-kenya-9x16-v3.mp4 | Hackcessible_Kenya_9x16_v3.mp4 | 95.8 s |
 
-Each original has a `-poster.jpg` from its opening. The Home hero plays v2 (`index.html`, `hero-video.js`); v3 is kept as a source.
+Each original has a `-poster.jpg` from its opening. The Home hero plays v3 (`index.html`, `hero-video.js`); v2 is kept as a source.
