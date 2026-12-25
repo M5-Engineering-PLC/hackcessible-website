@@ -1014,3 +1014,66 @@ html { scroll-padding-bottom: 5rem; }
   100% { transform: none; }
 }
 
+
+/* ---------- Home hero: application video ---------- */
+.hero-video[hidden], .hero-watch[hidden] { display: none; }
+.hero-video { position: absolute; inset: 0; background: #10131a73; opacity: 0; }
+.hero-video-frame {
+  --video-h: min(calc(100vh - 7.75rem), 53.75rem, calc(40vw * 16 / 9));
+  --video-h: min(calc(100dvh - 7.75rem), 53.75rem, calc(40vw * 16 / 9));
+  position: absolute; right: clamp(24px, 5vw, 84px); top: calc((100vh - 4.5rem - var(--video-h)) / 2);
+  top: calc((100dvh - 4.5rem - var(--video-h)) / 2);
+  height: var(--video-h); aspect-ratio: 9 / 16; overflow: hidden;
+  border-radius: 24px; background: #141a3d; box-shadow: 0 24px 70px #10131a80;
+}
+.hero-video video { display: block; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.hero-video .apply-cta { display: none; }
+.hero-video-controls { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; pointer-events: none; }
+.hero-video-controls button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 44px; min-height: 44px; padding: 0;
+  border: 1px solid #ffffff52; border-radius: 999px; background: #10131ac7; color: #fff; font-weight: 700; font-size: .9375rem; line-height: 1.2;
+  cursor: pointer; pointer-events: auto;
+}
+.hero-video-controls [data-video=sound] { margin-right: auto; padding: 0 1rem 0 .75rem; }
+.hero-video-controls svg, .hero-watch svg { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hero-video-controls .when-on, .hero-video-controls .on .when-off { display: none; }
+.hero-video-controls .on .when-on { display: inline; }
+.hero-watch {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; margin-left: .75rem; padding: .6rem 1.25rem .6rem 1rem; vertical-align: middle;
+  border: 1px solid #ffffffb3; border-radius: 999px; background: #10131a99; color: #fff; font-weight: 700; font-size: 1rem; white-space: nowrap; cursor: pointer;
+}
+:root .home-hero :is(.hero-video-controls button, .hero-video .apply-cta, .hero-watch):focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 7px #10131a; }
+@media (hover: hover) {
+  .hero-video-controls button:hover, .hero-watch:hover { background: #fff; color: #10131a; }
+}
+.home-hero.video-on .hero-video { opacity: 1; }
+.home-hero.video-on .hero-copy { pointer-events: none; }
+.home-hero.video-on .hero-copy a { pointer-events: auto; }
+@media (min-width: 761px) and (min-height: 501px) {
+  .home-hero .hero-copy h1 { transform-origin: 0 100%; }
+  .home-hero.video-on .hero-copy h1 { transform: scale(var(--title-scale, 1)); }
+  .home-hero.video-on .hero-copy .kicker { transform: translateY(var(--title-drop, 0)); }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  /* Fill the screen under the nav, but never crop so far that captions or faces are cut. */
+  .hero-video { position: fixed; z-index: 45; height: 100vh; height: 100dvh; background: #141a3d; }
+  .hero-video-frame { inset: 0; height: auto; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+  .hero-video video {
+    position: absolute; bottom: 0; left: 50%; translate: -50% 0; height: auto; aspect-ratio: 9 / 16; max-width: none;
+    width: min(114vw, max(min(100vw, 60.75vh), 56.25vh));
+    width: min(114vw, max(min(100vw, 60.75dvh), 56.25dvh));
+  }
+  .hero-video-controls { top: calc(var(--nav-offset, 5rem) - 4px); }
+  .hero-video .apply-cta { display: inline-flex; position: absolute; left: 14px; bottom: 14px; border-radius: 999px; min-height: 46px; padding: .55rem 1.1rem; }
+}
+@media (max-width: 760px) {
+  .hero-watch { position: absolute; right: 12px; top: calc((100vw - 20px) * .6667 - 60px); margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-video { transition: opacity 500ms ease; }
+  .home-hero .hero-copy :is(h1, .kicker) { transition: transform 700ms var(--ease-out); }
+}
+@media (min-width: 761px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  .hero-video-frame { transform: translateY(28px) scale(.97); transition: transform 700ms var(--ease-out); }
+  .home-hero.video-on .hero-video-frame { transform: none; }
+}

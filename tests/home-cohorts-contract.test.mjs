@@ -8,11 +8,26 @@ const read = (path) => readFile(new URL(path, root), 'utf8');
 test('home leads with the cohort photo and invitation, leaving figures on Apply', async () => {
   const home = await read('index.html');
   assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*href="\/apply">Apply for Cohort 2027/);
-  assert.doesNotMatch(home, /<video|\.mp4|programme-film/);
   assert.doesNotMatch(home, /cohort-invite/);
   assert.doesNotMatch(home, /Student places|In-person days/);
   const apply = await read('apply.html');
   assert.deepEqual([...apply.matchAll(/<dd>(\d+)<\/dd>/g)].map(match => match[1]), ['30', '5', '10', '3']);
+});
+
+test('hero opens on the photo, then offers the application video muted and on demand', async () => {
+  const [home, js, styles] = await Promise.all([read('index.html'), read('hero-video.js'), read('styles.css')]);
+  // Hidden and not downloaded until the script decides to play it; muted and inline or phones refuse to start it.
+  assert.match(home, /class="hero-video"[^>]* hidden>/);
+  const video = home.match(/<video[^>]*>/)[0];
+  assert.match(video, /preload="none" playsinline muted/);
+  assert.doesNotMatch(video, /autoplay|loop/);
+  await Promise.all([...video.matchAll(/(?:src|poster)="\/([^"]+)"/g)].map(match => read(match[1])));
+  // Sound, pause and close are real buttons, and the way back in is on the hero.
+  for (const name of ['sound', 'play', 'close']) assert.match(home, new RegExp(`<button type="button" data-video="${name}"`));
+  assert.match(home, /class="hero-watch" type="button" hidden>/);
+  assert.match(js, /HERO_MS = 3000/);
+  assert.match(js, /reduceMotion\(\) \|\| lightConnection\(\) \|\| seenAlready\(\)/);
+  assert.match(styles, /\.hero-video \{ position: fixed; z-index: 45; height: 100vh; height: 100dvh/);
 });
 
 test('homepage Explore uses three compact, distinctly coloured cards on one row', async () => {
