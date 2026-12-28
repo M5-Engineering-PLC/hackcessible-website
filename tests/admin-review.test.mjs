@@ -14,7 +14,7 @@ const person = (ref, over = {}) => {
   const p = { name: "Zawadi Testcase", email: ref + "@example.com", phone: "+254 700 000 001", gender: "Female", uni: "Kenyatta University", course: "Nursing",
     year: "2nd year", skills: "Health or clinical", links: "https://example.com/zawadi", why: "I am Zawadi and I study at KU. Write to zawadi@example.com.",
     experience: "My brother is Deaf.", availability: "partly", access: "Step-free room", problem: "Clinics at Kenyatta University have no signs.", built: "Zawadi's ramp, see https://example.com/ramp",
-    needs: "I would ask with joy and listen.", ...over };
+    needs: "I would ask with joy and listen, as on zawadi-shop.co.ke/about.", ...over };
   return [new Date("2026-12-20T09:00:00Z"), ref, "New", "", "", p.name, p.email, p.phone, p.gender, p.uni, p.course, p.year, p.skills, p.links, p.why, p.experience,
     p.availability, p.access, "Friend", "2026-12-20", p.problem, p.built, p.needs];
 };
@@ -149,7 +149,7 @@ test("Claude gets hidden answers under a code, and its score never opens a form 
   const code = (ref) => codes.find((c) => c[1] === ref)[0];
   // The made-up answers all mention Zawadi, so the name is checked on that person's own row.
   const out = JSON.stringify([sheet.find((r) => r[0] === code("HK27-000001"))]) + JSON.stringify(sheet).replaceAll("Zawadi", "");
-  for (const secret of ["HK27", "Zawadi", "Testcase", "Kenyatta", "KU", "Female", "Nursing", "2nd year", "example.com", "254", "Step-free", "partly", "Friend", "TEST ONLY", "Ann Lead"]) assert.ok(!out.includes(secret), secret);
+  for (const secret of ["HK27", "Zawadi", "Testcase", "Kenyatta", "KU", "Female", "Nursing", "2nd year", "example.com", "co.ke", "254", "Step-free", "partly", "Friend", "TEST ONLY", "Ann Lead"]) assert.ok(!out.includes(secret), secret);
   const row = (ref) => sheet.findIndex((r) => r[0] === code(ref));
   assert.equal(sheet[row("HK27-000006")][6], "needs, made, problem");
   assert.equal(sheet[row("HK27-000005")][6], "");
