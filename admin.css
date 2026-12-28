@@ -50,6 +50,9 @@
 
 .group { margin-bottom: 2.25rem; }
 .group > h2 { margin-bottom: .35rem; }
+.desk summary { cursor: pointer; }
+.desk summary :is(h2, strong) { display: inline; }
+details.panel[open] > summary { margin-bottom: 1rem; }
 .list { list-style: none; margin: .75rem 0 0; padding: 0; border-top: 1px solid var(--line); }
 .list > li { border-bottom: 1px solid var(--line); }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem 1rem; align-items: center; padding: .85rem .25rem; min-height: 60px; text-decoration: none; }
@@ -97,11 +100,11 @@ a.line:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .facts dt { color: var(--muted); font-size: .875rem; }
 .facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
 .facts dd p { font-weight: 500; white-space: pre-wrap; }
-.marks { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.marks :is(th, td) { padding: .5rem .4rem; border-bottom: 1px solid var(--line); text-align: center; }
-.marks :is(th, td):first-child { text-align: left; }
-.marks thead th { font-size: .875rem; color: var(--muted); }
-.marks td.apart { font-weight: 800; color: var(--hl-coral); }
+.score-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.score-table :is(th, td) { padding: .5rem .4rem; border-bottom: 1px solid var(--line); text-align: center; }
+.score-table :is(th, td):first-child { text-align: left; }
+.score-table thead th { font-size: .875rem; color: var(--muted); }
+.score-table td.apart { font-weight: 800; color: var(--hl-coral); }
 .quote { padding: .75rem 0 0; }
 .quote p { white-space: pre-wrap; }
 
@@ -141,7 +144,7 @@ a.rank:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .teams ul { list-style: none; margin: 0; padding: 0; }
 .teams li { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem; gap: .5rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
 .teams select { min-height: 44px; padding: .35rem .5rem; }
-.wide { overflow-x: auto; }
+.scroll-x { overflow-x: auto; }
 
 @media (max-width: 760px) {
   .views { display: flex; }

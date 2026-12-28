@@ -200,8 +200,9 @@
         h("p", { class: "soft" }, "Name, gender and university stay hidden until two of you have scored a form."),
         h("ul", { class: "list" }, todo.map((a) => line(a, store.get(a.ref) ? "Draft on this device" : a.count ? "1 of 2 in" : "")))),
       sent.length > 0 && h("section", { class: "group" }, h("h2", {}, "Waiting for a second reviewer"), h("ul", { class: "list" }, sent.map((a) => line(a, "Yours is in")))),
-      open.length > 0 && h("section", { class: "group" }, h("h2", {}, "Open"), h("p", { class: "soft" }, "Both scores are in, so everyone can see who they are."),
-        h("ul", { class: "list" }, open.map((a) => line(a, a.mine ? "" : "Not scored by you")))),
+      open.length > 0 && h("details", { class: "group" }, h("summary", {}, h("h2", {}, "Open · " + open.length)),
+        h("p", { class: "soft" }, "Both scores are in, so everyone can see who they are. The Ranking tab has them in order."),
+        h("ul", { class: "list" }, open.map((a) => line(a, a.mine ? "You scored" : "")))),
       aside.length > 0 && h("section", { class: "group" }, h("h2", {}, "Set aside"), h("ul", { class: "list" }, aside.map((a) =>
         h("li", {}, h("div", { class: "line" }, h("span", {}, h("strong", {}, title(a)), h("small", {}, a.aside)),
           a.aside !== "Your own form" && h("button", { class: "plain", type: "button", "aria-label": "Bring back " + title(a), onclick: () => bringBack(a) }, "Bring back"))))))
@@ -321,7 +322,7 @@
     return [h("div", { class: "sheet" }, back, h("h1", { tabindex: "-1" }, a.name),
       h("p", { class: "soft" }, [a.course, a.year, a.university].filter(Boolean).join(" · ")), alertBox(),
       h("section", { class: "panel" }, h("h2", {}, r.total.toFixed(2) + " out of 5"), h("div", { class: "tags" }, flagged(r)),
-        h("div", { class: "wide" }, h("table", { class: "marks" },
+        h("div", { class: "scroll-x" }, h("table", { class: "score-table" },
           h("thead", {}, h("tr", {}, h("th", { scope: "col" }, ""), a.reviews.map((v) => h("th", { scope: "col" }, v.me ? "You" : v.who)), h("th", { scope: "col" }, "Average"))),
           h("tbody", {}, CRITERIA.map((c) => h("tr", {}, h("th", { scope: "row" }, c.title),
             a.reviews.map((v) => h("td", { class: r.apart.includes(c.short.toLowerCase()) ? "apart" : null }, v.scores[c.key] ?? "–")),
