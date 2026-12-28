@@ -12,7 +12,7 @@ Browser → `/api/admin/call` (Vercel) → this Apps Script → its own private 
 
 ## Setup, once
 
-1. In the account that owns the applications sheet, open script.google.com and start a new project named `Hackcessible 2027 review desk`. Replace `Code.gs` with the one here. In **Project Settings**, tick **Show "appsscript.json"** and replace that file too.
+1. In a Google account that can open the applications sheet, open script.google.com and start a new project named `Hackcessible 2027 review desk`. Replace `Code.gs` with the one here. In **Project Settings**, tick **Show "appsscript.json"** and replace that file too.
 2. Run `setup` and allow access. It creates the spreadsheet **Hackcessible 2027 review scores (private)**. Keep it private: opening it shows every score.
 3. **Deploy > New deployment > Web app**, run as **Me**, access **Anyone**. The address opens nothing without a signed-in reviewer.
 4. In Google Cloud, create an OAuth client of type **Web application** with this redirect address: `https://www.hackcessible.co.ke/api/admin/callback`. Only `openid` and `email` are asked for, and no client secret is used.

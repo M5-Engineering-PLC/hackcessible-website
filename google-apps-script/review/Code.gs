@@ -49,9 +49,6 @@ function setup() {
   });
   var first = book.getSheetByName("Sheet1");
   if (first) book.deleteSheet(first);
-  if (!rows(book, "Reviewers").length) {
-    book.getSheetByName("Reviewers").appendRow(["Munene", Session.getEffectiveUser().getEmail(), "Yes"]);
-  }
   var settings = readSettings(book);
   var tab = book.getSheetByName("Settings");
   if (!("google_client_id" in settings)) tab.appendRow(["google_client_id", ""]);
