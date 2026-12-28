@@ -204,3 +204,23 @@
     try { localStorage.setItem("hk-theme", preference); } catch (error) {}
   });
 })();
+
+/* Three quick taps on the logo open the team page. One tap still goes home: it
+   waits just long enough to see whether a second is coming. Keyboard, modified
+   and middle clicks are left alone. */
+(function () {
+  var taps = 0, timer;
+  document.addEventListener("mousedown", function (event) {
+    if (event.detail > 1 && event.target.closest(".nav .brand")) event.preventDefault(); // no text selection
+  });
+  document.addEventListener("click", function (event) {
+    var brand = event.target.closest(".nav .brand");
+    if (!brand || event.defaultPrevented || !event.detail || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    clearTimeout(timer);
+    taps += 1;
+    if (taps === 3) { taps = 0; location.href = "/admin"; return; }
+    timer = setTimeout(function () { taps = 0; location.href = brand.href; }, taps === 1 ? 280 : 450);
+  });
+  addEventListener("pagehide", function () { clearTimeout(timer); taps = 0; });
+})();

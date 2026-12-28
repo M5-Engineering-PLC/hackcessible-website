@@ -9,7 +9,7 @@ const origin = "https://www.hackcessible.co.ke";
 
 function openPage(saved, reduced = false, {
   pathname = "/", navigationType = "navigate", session = new Map(), referrer = "",
-  prerendering = false, blocked = false, desktop = true, touch = false, activation
+  prerendering = false, blocked = false, desktop = true, touch = false, activation, clock = { setTimeout, clearTimeout }
 } = {}) {
   const attributes = new Set();
   const root = {
@@ -30,7 +30,7 @@ function openPage(saved, reduced = false, {
   };
 
   runInNewContext(theme, {
-    window, location, document,
+    window, location, document, ...clock,
     sessionStorage: {
       getItem: key => session.get(key) ?? null, removeItem: key => session.delete(key),
       setItem(key, value) {
@@ -46,7 +46,7 @@ function openPage(saved, reduced = false, {
   });
 
   return {
-    root, storage, session, fonts,
+    root, storage, session, fonts, location,
     fire: (type, event) => (pageEvents.get(type) || []).forEach(fn => fn(event)),
     send: (type, event) => docEvents.get(type)(event),
     activate() { document.prerendering = false; this.send("prerenderingchange"); },
@@ -125,4 +125,40 @@ test("the hero drop respects device and motion preferences", () => {
     page.save({ motion: true });
     assert.equal(page.root.dataset.entrance, undefined);
   }
+});
+
+test("one tap on the logo goes home, three quick taps open the team page, and the keyboard is untouched", () => {
+  const visit = () => {
+    let due = null;
+    const page = openPage(null, false, { pathname: "/people", clock: { setTimeout: (fn, ms) => { due = { fn, ms }; return 1; }, clearTimeout: () => { due = null; } } });
+    const tap = (over = {}) => {
+      let stopped = false;
+      const brand = { href: origin + "/" };
+      page.send("click", { detail: 1, button: 0, target: { closest: (q) => (q === ".nav .brand" ? brand : null) }, preventDefault() { stopped = true; }, ...over });
+      return stopped;
+    };
+    return { page, tap, due: () => due };
+  };
+  const one = visit();
+  assert.equal(one.tap(), true);
+  assert.equal(one.page.location.pathname, "/people");
+  assert.ok(one.due().ms <= 300);
+  one.due().fn();
+  assert.equal(one.page.location.pathname, "/");
+
+  const two = visit();
+  two.tap(); two.tap(); two.due().fn();
+  assert.equal(two.page.location.pathname, "/");
+
+  const three = visit();
+  three.tap(); three.tap();
+  const seen = [];
+  Object.defineProperty(three.page.location, "href", { set: (v) => seen.push(v), get: () => origin + "/people" });
+  three.tap();
+  assert.deepEqual(seen, ["/admin"]);
+  assert.equal(three.due(), null);
+
+  const plain = visit();
+  for (const over of [{ detail: 0 }, { ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }, { target: { closest: () => null } }]) assert.equal(plain.tap(over), false);
+  assert.equal(plain.due(), null);
 });

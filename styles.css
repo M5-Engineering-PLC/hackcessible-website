@@ -1077,3 +1077,10 @@ html { scroll-padding-bottom: 5rem; }
   .hero-video-frame { transform: translateY(28px) scale(.97); transition: transform 700ms var(--ease-out); }
   .home-hero.video-on .hero-video-frame { transform: none; }
 }
+
+/* The team's way in to /admin, on its own at the very bottom. */
+.foot-team { display: flex; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.foot-team .btn { min-height: 44px; padding: 0 1.1rem; font-size: .9375rem; border-color: var(--muted); }
+.foot-team .btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+/* Three quick taps on the logo open /admin, so a double tap there must not zoom. */
+.nav .brand { touch-action: manipulation; }

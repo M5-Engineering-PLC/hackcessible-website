@@ -120,7 +120,7 @@ test('motion leaves route history to the browser and honors reduced motion', asy
 });
 
 test('every rendered page ships the same working navigation with its own current link', async () => {
-  const routes = { index: '/', cohorts: '/cohorts', people: '/people', contact: '/contact', apply: '/apply', accessibility: null, 404: null };
+  const routes = { index: '/', cohorts: '/cohorts', people: '/people', contact: '/contact', apply: '/apply', accessibility: null, admin: null, 404: null };
   let shared;
   for (const [page, current] of Object.entries(routes)) {
     const html = await read(page + '.html');
