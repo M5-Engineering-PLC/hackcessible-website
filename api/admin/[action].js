@@ -21,6 +21,8 @@ people.slice(0, 29).forEach((p, i) => {
       scores: { listening: late ? null : pick(base + off(1) + (i % 8 === 3 && k ? -2 : 0)), making: late ? null : pick(base + off(2)), problem: late ? null : pick(base + off(3)), motivation: pick(base + off(4)) } });
   });
 });
+const chosen = people.slice(0, 26).filter((_, i) => ![1, 6, 15, 24].includes(i)).map((p, i) => ({ ref: p[1], decision: i > 19 ? "reserve" : "place" }));
+desk.post({ action: "place", session: tokens.Eshe, changes: chosen });
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
