@@ -19,7 +19,7 @@ Claude scores every form too, as a second opinion. Its score has its own list on
 3. The task reads the rows without a score, and fills in 1 to 5 for each part (halves allowed, blank when the form didn't ask) with a short reason. The page turns those into points out of each weight, so changing a weight changes the points.
 4. On the next check, the answers of scored rows are cleared.
 
-To switch it on: make an empty private spreadsheet that both this script's account and Claude's Google Sheets connector can open, and put its id on the `Settings` tab beside `claude_sheet_id`. Add a time-driven trigger for `checkForNew`, every 5 minutes. For the call, put the scheduled task's id beside `claude_task_id`, and its token in **Project Settings > Script properties** as `PING_TOKEN`. The token is a secret: it belongs nowhere else. Without it, everything still works on the task's own schedule.
+To switch it on: add `Claude.gs` as a second script file and run `setupClaude`. Make an empty private spreadsheet that both this script's account and Claude's Google Sheets connector can open, and put its id on the `Settings` tab beside `claude_sheet_id`. Add a time-driven trigger for `checkForNew`, every 5 minutes. For the call, put the scheduled task's id beside `claude_task_id`, and its token in **Project Settings > Script properties** as `PING_TOKEN`. The token is a secret: it belongs nowhere else. Without it, everything still works on the task's own schedule.
 
 ## Setup, once
 
