@@ -90,13 +90,14 @@ function createDesk({ applications, team, tokens = () => null, now = () => Date.
   vm.createContext(context);
   vm.runInContext(source, context);
   context.setup();
+  context.setupClaude();
   const settings = review.getSheetByName("Settings");
   settings.cells.find((r) => r[0] === "google_client_id")[1] = clientId;
   settings.cells.find((r) => r[0] === "claude_sheet_id")[1] = "claude-book";
   review.getSheetByName("Reviewers").cells.splice(1, 1, ...team);
   return {
     inbox, review, claude: claude.tabs[0], props, context, checks: () => checks,
-    post: (body) => JSON.parse(context.doPost({ postData: { contents: JSON.stringify(body) } })),
+    post: (body) => (context.claudeRead = null, JSON.parse(context.doPost({ postData: { contents: JSON.stringify(body) } }))),
     /* Practice copy and tests only: a session without Google. */
     enter(email) {
       const session = crypto.randomBytes(32).toString("base64url");
