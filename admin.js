@@ -336,7 +336,7 @@
       h("p", {}, a.claude.reason),
       h("dl", { class: "facts" }, CRITERIA.map((c) => h("div", {}, h("dt", {}, c.title), h("dd", { class: "num" },
         r.by[c.key] == null ? (a.older ? "Not asked on their form" : "Couldn’t tell") : points(r.by[c.key], data.weights[c.key]) + " of " + data.weights[c.key])))),
-      h("p", { class: "soft" }, "Claude read only the answers, with no name, gender, university or course. It doesn’t count as one of the two reviews."));
+      h("p", { class: "soft" }, "Claude read only the answers, with names and universities taken out. It doesn’t count as one of the two reviews."));
   }
 
   function applicantView(a) {
@@ -445,9 +445,9 @@
     const forms = data.applicants.filter((a) => !a.aside), scored = forms.filter((a) => a.claude), todo = waiting().length;
     const claude = scored.length > 0 && h("details", { class: "group", open: claudeOpen ?? !todo, ontoggle: (e) => { claudeOpen = e.currentTarget.open; } },
       h("summary", {}, h("h2", {}, "Claude’s blind ranking · " + scored.length)),
-      h("p", { class: "soft" }, "Claude read only the answers, with no name, gender, university or course, and scored each part out of its weight. It’s a second opinion: it doesn’t count as a review or move the team’s ranking."),
+      h("p", { class: "soft" }, "Claude read only the answers, with names and universities taken out, and scored each part out of its weight. It’s a second opinion: it doesn’t count as a review or move the team’s ranking."),
       todo > 0 && h("p", { class: "note" }, "You still have " + plural(todo, "form") + " to score. Reading these first can sway you."),
-      theirs, scored.length < forms.length && h("p", { class: "soft" }, plural(forms.length - scored.length, "form") + " still to come. Claude checks for new ones about every hour."));
+      theirs, scored.length < forms.length && h("p", { class: "soft" }, plural(forms.length - scored.length, "form") + " still to come."));
     const inputs = CRITERIA.map((c) => h("li", {}, h("label", {}, c.title, h("input", {
       type: "number", inputmode: "numeric", min: "0", max: "100", step: "5", value: (weightDraft || data.weights)[c.key],
       oninput: (e) => { weightDraft = { ...(weightDraft || data.weights), [c.key]: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) }; paint(); }

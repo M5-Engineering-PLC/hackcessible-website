@@ -303,6 +303,7 @@ function hidden(text, a) {
   var out = text
     .replace(/https?:\/\/\S+|www\.\S+/gi, "[link]")
     .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
+    .replace(/\b[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|ke|io|app|dev)\b(?:\/\S*)?/gi, "[link]")
     .replace(/\+?\d[\d ()-]{7,}\d/g, function (m) { return m.replace(/\D/g, "").length >= 9 ? "[number]" : m; });
   var places = UNIVERSITIES.concat(a.university || []).filter(function (n) { return n.length > 3; })
     .sort(function (x, y) { return y.length - x.length; });
