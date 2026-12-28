@@ -138,7 +138,14 @@
   function claudeResult(a, weights) {
     let sum = 0, used = 0;
     for (const { key } of CRITERIA) if (a.claude.scores[key] != null) { sum += weights[key] * a.claude.scores[key]; used += weights[key]; }
-    return { a, by: a.claude.scores, total: used ? sum / used : 0, used: CRITERIA.filter(({ key }) => a.claude.scores[key] != null).length };
+    const total = used ? sum / used : 0, all = CRITERIA.every(({ key }) => a.claude.scores[key] != null);
+    // An older form asked fewer questions. It shows points out of what was asked, and isn't put in order against full forms.
+    return { a, by: a.claude.scores, total, all, score: all ? hundred({ total }) : points(total, used), of: all ? 100 : used };
+  }
+
+  function claudeList(list, weights) {
+    const rows = list.map((a) => claudeResult(a, weights));
+    return [...ranked(rows.filter((r) => r.all)), ...rows.filter((r) => !r.all).map((r) => ({ ...r, pos: "–" }))];
   }
 
   function ranked(list) {
@@ -325,7 +332,7 @@
   function claudePanel(a) {
     if (!a.claude) return null;
     const r = claudeResult(a, data.weights);
-    return h("section", { class: "panel" }, h("h2", {}, "Claude’s blind score: " + hundred(r) + " of 100"),
+    return h("section", { class: "panel" }, h("h2", {}, "Claude’s blind score: " + r.score + " of " + r.of),
       h("p", {}, a.claude.reason),
       h("dl", { class: "facts" }, CRITERIA.map((c) => h("div", {}, h("dt", {}, c.title), h("dd", { class: "num" },
         r.by[c.key] == null ? (a.older ? "Not asked on their form" : "Couldn’t tell") : points(r.by[c.key], data.weights[c.key]) + " of " + data.weights[c.key])))),
@@ -416,7 +423,7 @@
       h("span", { class: "pos num" }, String(r.pos)),
       h("span", {}, h("strong", {}, name), under, h("span", { class: "tags" }, tags)),
       h("span", { class: "bars" }, CRITERIA.map((c) => h("span", {}, h("span", {}, c.short + " ", h("b", { class: "num" }, points(r.by[c.key], w[c.key]) + "/" + w[c.key])), h("span", { class: "meter", "aria-hidden": "true" }, h("i", { style: "width:" + (r.by[c.key] || 0) * 20 + "%" }))))),
-      h("span", { class: "score", "aria-label": hundred(r) + " out of 100" }, hundred(r), h("small", { "aria-hidden": "true" }, "of 100"))));
+      h("span", { class: "score", "aria-label": (r.score ?? hundred(r)) + " out of " + (r.of ?? 100) }, r.score ?? hundred(r), h("small", { "aria-hidden": "true" }, "of " + (r.of ?? 100)))));
     const total = h("b", { class: "num" });
     const saveButton = h("button", { class: "btn small", type: "button" }, "Save for everyone");
     const paint = () => {
@@ -430,10 +437,10 @@
       const left = data.applicants.filter((a) => !a.aside && !a.open).length;
       box.replaceChildren(
         list.length ? h("ol", { class: "list" }, list.map((r) => row(r, w, r.a.name, h("small", {}, [r.a.course, r.a.university].filter(Boolean).join(" · ")),
-          [r.a.claude && h("span", { class: "tag" }, "Claude: " + hundred(claudeResult(r.a, w))), flagged(r)]))) : h("p", { class: "note" }, "Nobody has two scores yet. Applicants appear here as soon as they do."),
+          [r.a.claude && h("span", { class: "tag" }, "Claude: " + ((c) => c.score + (c.all ? "" : " of " + c.of))(claudeResult(r.a, w))), flagged(r)]))) : h("p", { class: "note" }, "Nobody has two scores yet. Applicants appear here as soon as they do."),
         left ? h("p", { class: "soft" }, plural(left, "applicant") + " still " + (left === 1 ? "needs" : "need") + " scores, so this order can change.") : "");
-      theirs.replaceChildren(sum > 0 ? h("ol", { class: "list" }, ranked(scored.map((a) => claudeResult(a, w))).map((r) => row(r, w, title(r.a), h("span", { class: "why" }, r.a.claude.reason),
-        r.used < CRITERIA.length && h("span", { class: "tag ask" }, "Scored on " + r.used + " of 4" + (r.a.older ? ", older form" : ""))))) : "");
+      theirs.replaceChildren(sum > 0 ? h("ol", { class: "list" }, claudeList(scored, w).map((r) => row(r, w, title(r.a), h("span", { class: "why" }, r.a.claude.reason),
+        !r.all && h("span", { class: "tag ask" }, (r.a.older ? "Older form" : "Not enough to go on") + ", so not ranked")))) : "");
     };
     const forms = data.applicants.filter((a) => !a.aside), scored = forms.filter((a) => a.claude), todo = waiting().length;
     const claude = scored.length > 0 && h("details", { class: "group", open: claudeOpen ?? !todo, ontoggle: (e) => { claudeOpen = e.currentTarget.open; } },
