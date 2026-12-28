@@ -49,6 +49,9 @@
 [data-contrast] .next { border: 2px solid var(--ink); }
 
 .group { margin-bottom: 2.25rem; }
+.group > .row { margin-top: .9rem; }
+#desk > .note { margin-bottom: 1.5rem; }
+.panel p + p, .panel .tags + div, .panel > div + p, .panel details + p { margin-top: .9rem; }
 .group > h2 { margin-bottom: .35rem; }
 .desk summary { cursor: pointer; }
 .desk summary :is(h2, strong) { display: inline; }
@@ -139,7 +142,7 @@ a.rank:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .choice button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 .choice button:focus-visible { outline-offset: -4px; box-shadow: none; }
 .choice button[aria-pressed=true]:focus-visible { outline-color: var(--paper); }
-.teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+.teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: 1rem; align-items: start; }
 .teams .panel { margin: 0; }
 .teams ul { list-style: none; margin: 0; padding: 0; }
 .teams li { display: grid; grid-template-columns: minmax(0, 1fr) 6.25rem; gap: .5rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
