@@ -139,6 +139,85 @@ test("the review desk never writes to the applications sheet, and errors carry n
   assert.doesNotMatch(read("api/admin/[action].js"), /console\./);
 });
 
+test("Claude gets hidden answers under a code, and its score never opens a form or counts as a review", () => {
+  const d = desk();
+  const before = JSON.stringify(d.inbox.tabs[0].cells);
+  const ben = d.enter("ben@example.org");
+  assert.equal(d.context.sendToClaude().length, 4);
+  const sheet = d.claude.cells, codes = d.review.getSheetByName("Blind").cells.slice(1);
+  assert.equal(sheet.length, 5);
+  const code = (ref) => codes.find((c) => c[1] === ref)[0];
+  // The made-up answers all mention Zawadi, so the name is checked on that person's own row.
+  const out = JSON.stringify([sheet.find((r) => r[0] === code("HK27-000001"))]) + JSON.stringify(sheet).replaceAll("Zawadi", "");
+  for (const secret of ["HK27", "Zawadi", "Testcase", "Kenyatta", "KU", "Female", "Nursing", "2nd year", "example.com", "254", "Step-free", "partly", "Friend", "TEST ONLY", "Ann Lead"]) assert.ok(!out.includes(secret), secret);
+  const row = (ref) => sheet.findIndex((r) => r[0] === code(ref));
+  assert.equal(sheet[row("HK27-000006")][6], "needs, made, problem");
+  assert.equal(sheet[row("HK27-000005")][6], "");
+  // Running it again adds nothing and keeps the codes.
+  const saved = JSON.stringify(sheet);
+  d.context.sendToClaude();
+  assert.equal(JSON.stringify(sheet), saved);
+
+  const fill = (ref, values) => { const r = sheet[row(ref)]; values.forEach((v, i) => { r[7 + i] = v; }); };
+  fill("HK27-000001", ["3.5", "4", 2, "5", "Zawadi asked first and listened.", "2026-12-28"]);
+  fill("HK27-000002", ["9", "4", "2", "5", "Too high.", "2026-12-28"]);
+  fill("HK27-000006", ["", "", "", "4", "Clear reason to join. The other questions weren't asked.", "2026-12-28"]);
+  const state = d.post({ action: "state", session: ben });
+  const a = find(state, "HK27-000001");
+  assert.deepEqual(a.claude, { scores: { listening: 3.5, making: 4, problem: 2, motivation: 5 }, reason: "[name] asked first and listened." });
+  assert.deepEqual([a.count, a.open, a.name], [0, false, undefined]);
+  assert.equal(find(state, "HK27-000002").claude, undefined);
+  assert.deepEqual(find(state, "HK27-000006").claude.scores, { listening: null, making: null, problem: null, motivation: 4 });
+  // Once scored the answers are taken away; a score that can't be read is cleared and asked for again.
+  assert.equal(d.context.sendToClaude().length, 2);
+  assert.equal(sheet[row("HK27-000001")].slice(1, 6).join(""), "");
+  assert.equal(sheet[row("HK27-000001")][11], "Zawadi asked first and listened.");
+  assert.equal(sheet[row("HK27-000002")].slice(7).join(""), "");
+  assert.notEqual(sheet[row("HK27-000002")][5], "");
+  // Setting a form aside takes its answers away and hides the score; bringing it back returns both.
+  d.post({ action: "aside", session: ben, ref: "HK27-000002", reason: "Withdrew" });
+  d.context.sendToClaude();
+  assert.equal(sheet[row("HK27-000002")].slice(1, 6).join(""), "");
+  d.post({ action: "aside", session: ben, ref: "HK27-000002", back: true });
+  d.context.sendToClaude();
+  assert.notEqual(sheet[row("HK27-000002")][5], "");
+  assert.equal(JSON.stringify(d.inbox.tabs[0].cells), before);
+
+  // A changed or missing sheet stops Claude's part only.
+  sheet[0][3] = "Something else";
+  const still = d.post({ action: "state", session: ben });
+  assert.deepEqual([still.ok, find(still, "HK27-000001").claude], [true, undefined]);
+  assert.throws(() => d.context.sendToClaude(), /claude_sheet_changed/);
+});
+
+test("Claude is told once for each new form, with nothing about anyone, and only when it is set up", () => {
+  const calls = [];
+  let clock = Date.UTC(2026, 11, 29, 8), answer = 200;
+  const apps = APPS.slice(0, 1);
+  const d = desk({ applications: apps, now: () => clock, ping: (url, options) => { calls.push([url, options]); return answer; } });
+  assert.equal(d.context.checkForNew(), "off");
+  d.props.set("PING_TOKEN", " made-up-token\n");
+  assert.equal(d.context.checkForNew(), "off");
+  const setting = d.review.getSheetByName("Settings").cells.find((r) => r[0] === "claude_task_id");
+  setting[1] = "https://evil.example/trig_x";
+  assert.equal(d.context.checkForNew(), "off");
+  setting[1] = "trig_example";
+  assert.equal(calls.length, 0);
+  assert.equal(d.context.checkForNew(), "rang");
+  assert.equal(calls[0][0], "https://api.anthropic.com/v1/claude_code/routines/trig_example/fire");
+  assert.deepEqual([calls[0][1].payload, calls[0][1].headers.Authorization], ["{}", "Bearer made-up-token"]);
+  assert.equal(d.context.checkForNew(), "nothing new");
+  d.inbox.tabs[0].cells.push(APPS[1]);
+  answer = 429;
+  assert.equal(d.context.checkForNew(), "no answer");
+  answer = 200;
+  assert.equal(d.context.checkForNew(), "waiting to try again");
+  clock += 3600001;
+  assert.equal(d.context.checkForNew(), "rang");
+  assert.equal(d.context.checkForNew(), "nothing new");
+  assert.equal(calls.length, 3);
+});
+
 /* ---------- Google sign-in ---------- */
 
 const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
