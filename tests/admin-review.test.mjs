@@ -135,7 +135,7 @@ test("the review desk never writes to the applications sheet, and errors carry n
   d.inbox.tabs[0].getDataRange = () => { throw new Error("Zawadi Testcase"); };
   assert.deepEqual(d.post({ action: "state", session: s }), { ok: false, error: "script_error" });
   assert.equal(JSON.parse(d.context.doPost({ postData: { contents: "{" } })).ok, false);
-  assert.doesNotMatch(read("google-apps-script/review/Code.gs"), /console\.|Logger\./);
+  for (const file of ["Code.gs", "Claude.gs"]) assert.doesNotMatch(read("google-apps-script/review/" + file), /console\.|Logger\./);
   assert.doesNotMatch(read("api/admin/[action].js"), /console\./);
 });
 
@@ -323,5 +323,5 @@ test("the team page is reachable from every footer, kept out of search, and load
   const rule = JSON.parse(read("vercel.json")).headers.find((r) => r.source === "/admin").headers;
   assert.deepEqual(rule.map((r) => r.value), ["no-store", "noindex, nofollow"]);
   // The public repository holds no team addresses.
-  for (const file of ["google-apps-script/review/Code.gs", "google-apps-script/review/README.md", "api/admin/[action].js", "admin.js"]) assert.doesNotMatch(read(file), /@gmail\.com(?!")/, file);
+  for (const file of ["google-apps-script/review/Code.gs", "google-apps-script/review/Claude.gs", "google-apps-script/review/README.md", "api/admin/[action].js", "admin.js"]) assert.doesNotMatch(read(file), /@gmail\.com(?!")/, file);
 });
