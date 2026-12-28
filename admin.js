@@ -129,7 +129,7 @@
         if (given.length > 1 && Math.max(...given) - Math.min(...given) >= 2) apart.push(short.toLowerCase());
         if (given.length) { sum += weights[key] * by[key]; used += weights[key]; }
       }
-      return { a, by, apart, total: used ? sum / used : 0, partial: CRITERIA.some(({ key }) => by[key] == null) };
+      return { a, by, apart, total: used ? sum / used : 0, used: CRITERIA.filter(({ key }) => by[key] != null).length };
     }).sort((x, y) => y.total - x.total || x.a.ref.localeCompare(y.a.ref));
     list.forEach((r, i) => { r.pos = i && list[i - 1].total.toFixed(2) === r.total.toFixed(2) ? list[i - 1].pos : i + 1; });
     return list;
@@ -156,8 +156,7 @@
   const flagged = (r) => [
     r.apart.length > 0 && h("span", { class: "tag ask" }, "Scores far apart on " + r.apart.join(" and ")),
     r.a.availability && r.a.availability !== "yes" && h("span", { class: "tag " + (r.a.place.spoken ? "info" : "ask") }, r.a.place.spoken ? "Spoken to about dates" : "Talk first: availability"),
-    r.a.older && h("span", { class: "tag info" }, "Answered the older form"),
-    !r.a.older && r.partial && h("span", { class: "tag info" }, "Part scored")
+    r.used < CRITERIA.length && h("span", { class: "tag ask" }, "Scored on " + r.used + " of 4" + (r.a.older ? ", older form" : ""))
   ];
 
   /* ---------- Views ---------- */
