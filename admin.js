@@ -53,6 +53,7 @@
 
   let data = null;
   let weightDraft = null;
+  let claudeOpen = null;
   let notice = "";
   let loadedAt = 0;
   let queue = Promise.resolve();
@@ -120,7 +121,7 @@
   const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
 
   function results(weights) {
-    const list = data.applicants.filter((a) => a.open).map((a) => {
+    return ranked(data.applicants.filter((a) => a.open).map((a) => {
       const by = {}, apart = [];
       let sum = 0, used = 0;
       for (const { key, short } of CRITERIA) {
@@ -130,10 +131,25 @@
         if (given.length) { sum += weights[key] * by[key]; used += weights[key]; }
       }
       return { a, by, apart, total: used ? sum / used : 0, used: CRITERIA.filter(({ key }) => by[key] != null).length };
-    }).sort((x, y) => y.total - x.total || x.a.ref.localeCompare(y.a.ref));
-    list.forEach((r, i) => { r.pos = i && list[i - 1].total.toFixed(2) === r.total.toFixed(2) ? list[i - 1].pos : i + 1; });
+    }));
+  }
+
+  /* Claude's own score, in the same points. It never enters results(). */
+  function claudeResult(a, weights) {
+    let sum = 0, used = 0;
+    for (const { key } of CRITERIA) if (a.claude.scores[key] != null) { sum += weights[key] * a.claude.scores[key]; used += weights[key]; }
+    return { a, by: a.claude.scores, total: used ? sum / used : 0, used: CRITERIA.filter(({ key }) => a.claude.scores[key] != null).length };
+  }
+
+  function ranked(list) {
+    list.sort((x, y) => y.total - x.total || x.a.ref.localeCompare(y.a.ref));
+    list.forEach((r, i) => { r.pos = i && hundred(list[i - 1]) === hundred(r) ? list[i - 1].pos : i + 1; });
     return list;
   }
+
+  /* Scores are given from 1 to 5 and shown as points: a 4 on something worth 35 is 28. */
+  const hundred = (r) => (r.total * 20).toFixed(1).replace(/\.0$/, "");
+  const points = (value, weight) => value == null ? "–" : String(Number((value * weight / 5).toFixed(1)));
 
   /* A wide grouping, only for seeing how mixed the places are. The course itself is always shown. */
   function field(course) {
@@ -306,6 +322,16 @@
     try { merge((await save({ action: "aside", ref: a.ref, back: true })).applicants); say(title(a) + " is back."); render(); } catch (error) { trouble(error); }
   }
 
+  function claudePanel(a) {
+    if (!a.claude) return null;
+    const r = claudeResult(a, data.weights);
+    return h("section", { class: "panel" }, h("h2", {}, "Claude’s blind score: " + hundred(r) + " of 100"),
+      h("p", {}, a.claude.reason),
+      h("dl", { class: "facts" }, CRITERIA.map((c) => h("div", {}, h("dt", {}, c.title), h("dd", { class: "num" },
+        r.by[c.key] == null ? (a.older ? "Not asked on their form" : "Couldn’t tell") : points(r.by[c.key], data.weights[c.key]) + " of " + data.weights[c.key])))),
+      h("p", { class: "soft" }, "Claude read only the answers, with no name, gender, university or course. It doesn’t count as one of the two reviews."));
+  }
+
   function applicantView(a) {
     const back = h("a", { class: "plain row", href: "#" + (a.open ? "ranking" : "score") }, "← " + (a.open ? "Ranking" : "Applications"));
     if (a.aside) return [h("div", { class: "sheet" }, back, h("h1", { tabindex: "-1" }, title(a)), h("p", { class: "soft" }, "Set aside: " + a.aside + "."))];
@@ -315,12 +341,13 @@
         a.mine && !editing.has(a.ref)
           ? h("div", { class: "panel" }, h("h2", {}, "Your scores are in"), h("p", { class: "soft" }, "This form opens when a second reviewer has scored it."),
             h("p", {}, h("button", { class: "btn small", type: "button", onclick: () => { editing.add(a.ref); render(); } }, "Change my scores")))
-          : scoreForm(a), asideBox(a))];
+          : [a.claude && !a.mine && h("p", { class: "note" }, "Claude has scored this form too. You’ll see its score here once yours is in."), scoreForm(a)],
+        a.mine && claudePanel(a), asideBox(a))];
     }
     const r = results(data.weights).find((x) => x.a === a);
     return [h("div", { class: "sheet" }, back, h("h1", { tabindex: "-1" }, a.name),
       h("p", { class: "soft" }, [a.course, a.year, a.university].filter(Boolean).join(" · ")), alertBox(),
-      h("section", { class: "panel" }, h("h2", {}, r.total.toFixed(2) + " out of 5"), h("div", { class: "tags" }, flagged(r)),
+      h("section", { class: "panel" }, h("h2", {}, hundred(r) + " of 100"), h("div", { class: "tags" }, flagged(r)),
         h("div", { class: "scroll-x" }, h("table", { class: "score-table" },
           h("thead", {}, h("tr", {}, h("th", { scope: "col" }, ""), a.reviews.map((v) => h("th", { scope: "col" }, v.me ? "You" : v.who)), h("th", { scope: "col" }, "Average"))),
           h("tbody", {}, CRITERIA.map((c) => h("tr", {}, h("th", { scope: "row" }, c.title),
@@ -329,6 +356,7 @@
         a.reviews.filter((v) => v.note).map((v) => h("div", { class: "quote" }, h("strong", {}, v.me ? "You" : v.who), h("p", {}, v.note))),
         a.reviews.some((v) => v.late) && h("p", { class: "soft" }, a.reviews.filter((v) => v.late).map((v) => v.me ? "You" : v.who).join(" and ") + " scored or changed scores after the form opened."),
         !editing.has(a.ref) && h("p", {}, h("button", { class: "btn small", type: "button", onclick: () => { editing.add(a.ref); render(); document.querySelector("#c-listening").scrollIntoView(); } }, a.mine ? "Change my scores" : "Add my scores"))),
+      claudePanel(a),
       editing.has(a.ref) ? scoreForm(a) : h("section", { class: "panel" }, h("h2", {}, "Answers"),
         CRITERIA.flatMap((c) => c.read).map(([key, label]) => answerBlock(a, key, label))),
       h("section", { class: "panel" }, h("h2", {}, "Place"), choice(a), talk(a)),
@@ -383,6 +411,12 @@
 
   function rankingView() {
     const box = h("div", {});
+    const theirs = h("div", {});
+    const row = (r, w, name, under, tags) => h("li", {}, h("a", { class: "rank", href: "#" + r.a.ref },
+      h("span", { class: "pos num" }, String(r.pos)),
+      h("span", {}, h("strong", {}, name), under, h("span", { class: "tags" }, tags)),
+      h("span", { class: "bars" }, CRITERIA.map((c) => h("span", {}, h("span", {}, c.short + " ", h("b", { class: "num" }, points(r.by[c.key], w[c.key]) + "/" + w[c.key])), h("span", { class: "meter", "aria-hidden": "true" }, h("i", { style: "width:" + (r.by[c.key] || 0) * 20 + "%" }))))),
+      h("span", { class: "score", "aria-label": hundred(r) + " out of 100" }, hundred(r), h("small", { "aria-hidden": "true" }, "of 100"))));
     const total = h("b", { class: "num" });
     const saveButton = h("button", { class: "btn small", type: "button" }, "Save for everyone");
     const paint = () => {
@@ -395,13 +429,18 @@
       const list = sum > 0 ? results(w) : [];
       const left = data.applicants.filter((a) => !a.aside && !a.open).length;
       box.replaceChildren(
-        list.length ? h("ol", { class: "list" }, list.map((r) => h("li", {}, h("a", { class: "rank", href: "#" + r.a.ref },
-          h("span", { class: "pos num" }, String(r.pos)),
-          h("span", {}, h("strong", {}, r.a.name), h("small", {}, [r.a.course, r.a.university].filter(Boolean).join(" · ")), h("span", { class: "tags" }, flagged(r))),
-          h("span", { class: "bars" }, CRITERIA.map((c) => h("span", {}, c.short + " " + (r.by[c.key] == null ? "–" : r.by[c.key].toFixed(1)), h("span", { class: "meter", "aria-hidden": "true" }, h("i", { style: "width:" + (r.by[c.key] || 0) * 20 + "%" }))))),
-          h("span", { class: "score", "aria-label": r.total.toFixed(2) + " out of 5" }, r.total.toFixed(2)))))) : h("p", { class: "note" }, "Nobody has two scores yet. Applicants appear here as soon as they do."),
+        list.length ? h("ol", { class: "list" }, list.map((r) => row(r, w, r.a.name, h("small", {}, [r.a.course, r.a.university].filter(Boolean).join(" · ")),
+          [r.a.claude && h("span", { class: "tag" }, "Claude: " + hundred(claudeResult(r.a, w))), flagged(r)]))) : h("p", { class: "note" }, "Nobody has two scores yet. Applicants appear here as soon as they do."),
         left ? h("p", { class: "soft" }, plural(left, "applicant") + " still " + (left === 1 ? "needs" : "need") + " scores, so this order can change.") : "");
+      theirs.replaceChildren(sum > 0 ? h("ol", { class: "list" }, ranked(scored.map((a) => claudeResult(a, w))).map((r) => row(r, w, title(r.a), h("span", { class: "why" }, r.a.claude.reason),
+        r.used < CRITERIA.length && h("span", { class: "tag ask" }, "Scored on " + r.used + " of 4" + (r.a.older ? ", older form" : ""))))) : "");
     };
+    const forms = data.applicants.filter((a) => !a.aside), scored = forms.filter((a) => a.claude), todo = waiting().length;
+    const claude = scored.length > 0 && h("details", { class: "group", open: claudeOpen ?? !todo, ontoggle: (e) => { claudeOpen = e.currentTarget.open; } },
+      h("summary", {}, h("h2", {}, "Claude’s blind ranking · " + scored.length)),
+      h("p", { class: "soft" }, "Claude read only the answers, with no name, gender, university or course, and scored each part out of its weight. It’s a second opinion: it doesn’t count as a review or move the team’s ranking."),
+      todo > 0 && h("p", { class: "note" }, "You still have " + plural(todo, "form") + " to score. Reading these first can sway you."),
+      theirs, scored.length < forms.length && h("p", { class: "soft" }, plural(forms.length - scored.length, "form") + " still to come. Claude checks for new ones about every hour."));
     const inputs = CRITERIA.map((c) => h("li", {}, h("label", {}, c.title, h("input", {
       type: "number", inputmode: "numeric", min: "0", max: "100", step: "5", value: (weightDraft || data.weights)[c.key],
       oninput: (e) => { weightDraft = { ...(weightDraft || data.weights), [c.key]: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) }; paint(); }
@@ -415,7 +454,7 @@
       h("details", { class: "panel", open: Boolean(weightDraft) }, h("summary", {}, h("strong", {}, "What counts, and how much")),
         h("div", { class: "weights" }, h("p", { class: "soft" }, "Weights add up to 100. Change one to see the order move, then save it for everyone. Access needs, gender and availability never change a score."),
           h("ul", {}, inputs), h("p", { class: "row" }, h("span", {}, "Total ", total), saveButton))),
-      box];
+      claude ? h("section", { class: "group" }, h("h2", {}, "The team’s ranking"), box) : box, claude];
   }
 
   function placesView() {
@@ -435,7 +474,7 @@
       h("div", { class: "spread" }, bars("By university", tally(placed, (a) => a.university)), bars("By field", tally(placed, (a) => field(a.course))), bars("By year", tally(placed, (a) => a.year))),
       h("section", { class: "group" }, h("h2", {}, "Choose"), h("p", { class: "soft" }, "In ranking order. The numbers above change as you choose."),
         list.length ? h("ul", { class: "list" }, list.map((r) => h("li", { class: "pick" },
-          h("div", {}, h("a", { href: "#" + r.a.ref }, r.pos + ". " + r.a.name), " ", h("strong", { class: "num" }, r.total.toFixed(2)),
+          h("div", {}, h("a", { href: "#" + r.a.ref }, r.pos + ". " + r.a.name), " ", h("strong", { class: "num" }, hundred(r)),
             h("div", {}, h("small", {}, [r.a.gender, r.a.university, r.a.course, r.a.year].filter(Boolean).join(" · "))), h("div", { class: "tags" }, flagged(r))), choice(r.a)))) : h("p", { class: "note" }, "Nobody has two scores yet.")),
       placed.length > 0 && h("section", { class: "group" }, h("h2", {}, "Teams"), h("p", { class: "soft" }, TEAMS + " teams of " + TEAM_SIZE + ", mixing universities and courses."),
         h("p", { class: "row" }, free.length > 0 && h("button", { class: "btn small", type: "button", "data-key": "spread", disabled: placed.length > PLACES, onclick: () => change(spread(placed), "Teams filled.") }, "Spread " + plural(free.length, "person", "people") + " across the teams"),

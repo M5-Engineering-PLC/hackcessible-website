@@ -122,6 +122,10 @@ a.line:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .rank strong { display: block; font-size: 1.0625rem; }
 .rank .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 .rank .bars span { display: grid; gap: .25rem; font-size: .75rem; color: var(--muted); }
+.rank .bars b { color: var(--ink); white-space: nowrap; }
+.rank .bars span span:not(.meter) { display: inline; }
+.rank .score small { display: block; font: 500 .75rem/1.3 var(--font-body, inherit); }
+.rank .why { display: block; margin-top: .2rem; font-size: .9375rem; overflow-wrap: anywhere; }
 a.rank:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 
 /* Places */
