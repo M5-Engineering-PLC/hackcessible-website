@@ -26,12 +26,13 @@ function fakeTab(name, readOnly) {
       if (readOnly) throw new Error("read only");
       if (row + count - 1 > tab.max) throw new Error("outside the grid");
       const range = {
+        getValues: () => Array.from({ length: count }, (_, i) => Array.from({ length: width }, (_, j) => tab.cells[row + i - 1]?.[col + j - 1] ?? "")),
         setNumberFormat: () => range, setFontWeight: () => range,
         setValues(values) {
           values.forEach((v, i) => {
             if (v.length !== width) throw new Error("wrong width");
             while (tab.cells.length < row + i) tab.cells.push([]);
-            tab.cells[row + i - 1] = [...v];
+            v.forEach((cell, j) => { tab.cells[row + i - 1][col + j - 1] = cell; });
           });
           return range;
         }
@@ -53,17 +54,18 @@ function fakeBook(names, readOnly) {
   };
 }
 
-function createDesk({ applications, team, tokens = () => null, now = () => Date.now(), clientId = "client.example" }) {
+function createDesk({ applications, team, tokens = () => null, now = () => Date.now(), clientId = "client.example", ping = () => 200 }) {
   const source = require("./code.js");
   const inbox = fakeBook(["Untitled"], true);
   inbox.tabs[0].cells = [HEAD, ...applications];
   const review = fakeBook(["Sheet1"]);
+  const claude = fakeBook(["Sheet1"]);
   const props = new Map();
   let checks = 0;
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now()])); } static now() { return now(); } }
   const context = {
     Date: Clock,
-    SpreadsheetApp: { create: () => review, flush() {}, openById: (id) => (id === "review-book" ? review : inbox) },
+    SpreadsheetApp: { create: () => review, flush() {}, openById: (id) => (id === "review-book" ? review : id === "claude-book" ? claude : inbox) },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v),
       deleteProperty: (k) => props.delete(k), getProperties: () => Object.fromEntries(props)
@@ -78,7 +80,8 @@ function createDesk({ applications, team, tokens = () => null, now = () => Date.
       base64DecodeWebSafe: (t) => Buffer.from(t, "base64url"),
       newBlob: (b) => ({ getDataAsString: () => Buffer.from(b).toString("utf8") })
     },
-    UrlFetchApp: { fetch(url) {
+    UrlFetchApp: { fetch(url, options) {
+      if (url.includes("anthropic")) return { getResponseCode: () => ping(url, options) };
       checks++;
       const claims = tokens(new URL(url).searchParams.get("id_token"));
       return { getResponseCode: () => (claims ? 200 : 400), getContentText: () => JSON.stringify(claims) };
@@ -89,9 +92,10 @@ function createDesk({ applications, team, tokens = () => null, now = () => Date.
   context.setup();
   const settings = review.getSheetByName("Settings");
   settings.cells.find((r) => r[0] === "google_client_id")[1] = clientId;
+  settings.cells.find((r) => r[0] === "claude_sheet_id")[1] = "claude-book";
   review.getSheetByName("Reviewers").cells.splice(1, 1, ...team);
   return {
-    inbox, review, props, context, checks: () => checks,
+    inbox, review, claude: claude.tabs[0], props, context, checks: () => checks,
     post: (body) => JSON.parse(context.doPost({ postData: { contents: JSON.stringify(body) } })),
     /* Practice copy and tests only: a session without Google. */
     enter(email) {
