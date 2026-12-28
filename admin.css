@@ -52,6 +52,7 @@
 .group > .row { margin-top: .9rem; }
 #desk > .note { margin-bottom: 1.5rem; }
 .panel p + p, .panel .tags + div, .panel > div + p, .panel details + p { margin-top: .9rem; }
+.group > p { margin: .9rem 0; }
 .group > h2 { margin-bottom: .35rem; }
 .desk summary { cursor: pointer; }
 .desk summary :is(h2, strong) { display: inline; }
