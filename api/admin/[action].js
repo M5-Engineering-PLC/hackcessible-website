@@ -24,6 +24,18 @@ people.slice(0, 29).forEach((p, i) => {
 const chosen = people.slice(0, 26).filter((_, i) => ![1, 6, 15, 24].includes(i)).map((p, i) => ({ ref: p[1], decision: i > 19 ? "reserve" : "place" }));
 desk.post({ action: "place", session: tokens.Eshe, changes: chosen });
 
+/* Made-up blind scores, the way the scheduled task would write them. */
+const reasons = ["Starts by watching how the person already copes, and says what went wrong with the pump. Little on what they would give the programme.",
+  "Names a real problem but nobody in particular. Would design from a questionnaire rather than time with the person.",
+  "Close to a real situation and ready to drop the first idea. The thing they made is described in one line."];
+desk.context.sendToClaude();
+desk.claude.cells.slice(1).forEach((r, i) => {
+  if (i % 11 === 7) return;
+  const n = (k) => String(Math.max(1, Math.min(5, 3.5 + ((i * 5 + k * 3) % 7 - 3) / 2)));
+  const old = r[6] !== "";
+  [old ? "" : n(0), old ? "" : n(1), old ? "" : n(2), n(3), old ? "A clear reason to join. The form they used didn't ask the other three questions." : reasons[i % 3], "2026-12-28"].forEach((v, k) => { r[7 + k] = v; });
+});
+
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const { action, as } = req.query;
