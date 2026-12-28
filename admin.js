@@ -39,7 +39,7 @@
     account: ["That Google account isn’t on the list.", "Choose the address the team uses for you, or ask the team lead to add it."],
     cancelled: ["You weren’t signed in.", "Google said the sign-in was cancelled."],
     retry: ["The sign-in didn’t finish.", "Please try once more."],
-    setup: ["Google sign-in isn’t switched on yet.", "The page is ready, but its setup isn’t finished."]
+    setup: ["Sign-in opens soon.", "M5 members will sign in here with Google."]
   };
   const ERRORS = {
     signed_out: "You’ve been signed out. Scores you haven’t sent are still on this device.",
@@ -480,9 +480,9 @@
       const p = document.createElementNS(g, "path"); p.setAttribute("fill", fill); p.setAttribute("d", d); mark.append(p);
     }
     root.replaceChildren(h("div", { class: "gate" }, h("div", {}, h("p", { class: "kicker" }, "Cohort 2027"), h("h1", { tabindex: "-1" }, "Team admin")),
-      problem && h("p", { class: "note alert", role: "alert" }, h("strong", {}, problem[0]), problem[1] && " " + problem[1]),
+      problem && h("p", problem === PROBLEMS.setup ? { class: "note" } : { class: "note alert", role: "alert" }, h("strong", {}, problem[0]), problem[1] && " " + problem[1]),
       h("p", {}, "Read, score and rank the applications with the rest of M5."),
-      h("a", { class: "btn google", href: "/api/admin/start" }, mark, "Sign in with Google"),
+      problem !== PROBLEMS.setup && h("a", { class: "btn google", href: "/api/admin/start" }, mark, "Sign in with Google"),
       h("p", { class: "soft" }, "Only the M5 members on the list can open it. Applicants’ details stay behind this sign-in.")));
   }
 
