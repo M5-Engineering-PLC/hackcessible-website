@@ -333,7 +333,7 @@ test("the form asks for the video link up front and stops at its step without on
   const [error, ...rest] = check("", "https://github.com/someone", "");
   assert.equal(rest.length, 0);
   assert.equal(error.targets.length, 1);
-  assert.match(error.message, /None of your links is a video link/);
+  assert.match(error.message, /None of your links opens a video/);
   assert.equal(check("https://youtu.be/dQw4w9WgXcQ", "", "").length, 0);
   assert.equal(check("https://github.com/someone", "https://youtu.be/dQw4w9WgXcQ", "").length, 0);
 });

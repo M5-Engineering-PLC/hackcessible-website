@@ -55,7 +55,7 @@
     const given = links.filter((link) => link.trim());
     if (!given.length) return "Add a link to your video. You need one to apply.";
     if (given.some(isVideoLink)) return "";
-    return "None of your links is a video link, and you need one to apply. Add a link that opens the video itself, for example on YouTube, Google Drive, TikTok or Instagram. Folders, profiles, channels, GitHub and LinkedIn don’t count as the video, but you can keep them as your other links.";
+    return "None of your links opens a video, and you need one to apply. Add a link to the video itself, for example on YouTube, Google Drive, TikTok or Instagram. GitHub, LinkedIn, folders and profiles don’t count.";
   }
 
   const api = { tidy, isVideoLink, videoProblem };
