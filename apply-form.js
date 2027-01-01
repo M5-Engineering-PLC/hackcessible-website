@@ -11,6 +11,7 @@
   const availabilityNotice = document.getElementById("applyAvailability");
   const updatedNotice = document.getElementById("applyUpdated");
   const required = form.querySelector(".apply-required");
+  const late = document.getElementById("applyLate");
   const status = document.getElementById("applyStatus");
   const errorSummary = document.getElementById("applyErrors");
   const back = document.getElementById("applyBack");
@@ -475,6 +476,7 @@
     step.textContent = "Step " + (index + 1) + " of " + stages.length;
     progress.value = index + 1;
     required.hidden = reviewing;
+    late.hidden = index !== 0 && !reviewing;
     back.hidden = index === 0 || editing;
     next.hidden = reviewing;
     next.textContent = editing ? "Save changes" : index === reviewIndex - 1 ? "Review answers" : "Continue";

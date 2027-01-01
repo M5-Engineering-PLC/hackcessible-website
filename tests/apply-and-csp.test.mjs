@@ -338,6 +338,12 @@ test("the form asks for the video link up front and stops at its step without on
   assert.equal(check("https://github.com/someone", "https://youtu.be/dQw4w9WgXcQ", "").length, 0);
 });
 
+test("late applicants are welcomed on the first and last step, with no promise of a place", () => {
+  const html = readFileSync(new URL("../apply.html", import.meta.url), "utf8");
+  assert.match(html, /<p id="applyLate"[^>]*><strong>Missed our 1 January deadline\?<\/strong> You’re still welcome to apply\. We can’t guarantee a place, but we’ll be in touch\.<\/p>/);
+  assert.match(readFileSync(new URL("../apply-form.js", import.meta.url), "utf8"), /late\.hidden = index !== 0 && !reviewing;/);
+});
+
 test("links saved before the video box keep every link, with the video first or its box left free", () => {
   const js = readFileSync(new URL("../apply-form.js", import.meta.url), "utf8");
   const fn = js.match(/function moveVideoFirst\(\) \{[\s\S]*?\n  \}\n/)[0];
