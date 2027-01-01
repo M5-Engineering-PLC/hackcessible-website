@@ -1,5 +1,6 @@
 /**
- * Claude's blind scores, a second opinion beside the team's.
+ * Claude's blind scores, a second opinion beside the team's, and the one
+ * sentence on the front of each applicant's card.
  *
  * checkForNew(), on a timer, copies the hidden version of each new form's
  * answers to a second private spreadsheet under a random code, and lets Claude
@@ -11,6 +12,8 @@
    columns; Claude fills the rest of the row in one go. */
 var CLAUDE_HEAD = ["Code", "Finding out what someone needs", "Experience", "Something they made, fixed or started", "A persistent problem in Kenya",
   "Why Hackcessible", "Not asked on their form", "Listening", "Making", "Problem", "Motivation", "Reason", "Scored at"];
+/* The sentence has its own column after those. It says what someone did and never how good it is. */
+var CLAUDE_SUMMARY = "Summary";
 var CLAUDE_ANSWERS = ["needs", "experience", "built", "problem", "why"];
 
 /** Run once, after setup(). Safe to run again: it only adds what is missing. */
@@ -42,8 +45,9 @@ function claudeTab(book) {
   if (!id) return null;
   var tab = SpreadsheetApp.openById(id).getSheets()[0];
   if (!tab.getLastRow()) return tab;
-  var head = tab.getRange(1, 1, 1, CLAUDE_HEAD.length).getValues()[0];
-  if (CLAUDE_HEAD.some(function (h, i) { return String(head[i]).trim() !== h; })) stop("claude_sheet_changed");
+  var head = tab.getRange(1, 1, 1, CLAUDE_HEAD.length + 1).getValues()[0].map(function (h) { return String(h).trim(); });
+  // A sheet from before the summaries has nothing above that column yet.
+  if (CLAUDE_HEAD.some(function (h, i) { return head[i] !== h; }) || ["", CLAUDE_SUMMARY].indexOf(head[CLAUDE_HEAD.length]) < 0) stop("claude_sheet_changed");
   return tab;
 }
 
@@ -61,6 +65,12 @@ function claudeScore(r) {
   return good && given && reason && reason.length <= 400 && String(r[12]).trim() ? { scores: scores, reason: reason } : null;
 }
 
+/** The sentence as Claude left it, or nothing when there is none that fits on a card. */
+function claudeSummary(r) {
+  var words = String(r[13] == null ? "" : r[13]).trim();
+  return words.length <= 220 ? words : "";
+}
+
 /** By applicant. Trouble with this spreadsheet must never close the review page, so it reads as "none yet". */
 function readClaude(book) {
   if (claudeRead) return claudeRead;
@@ -70,8 +80,7 @@ function readClaude(book) {
     if (!tab) return claudeRead;
     rows(book, "Blind").forEach(function (r) { refs[r[0]] = r[1]; });
     tab.getDataRange().getValues().slice(1).forEach(function (r) {
-      var found = refs[r[0]] && claudeScore(r);
-      if (found) claudeRead[refs[r[0]]] = found;
+      if (refs[r[0]]) claudeRead[refs[r[0]]] = { score: claudeScore(r), summary: claudeSummary(r) };
     });
   } catch (err) { claudeRead = {}; }
   return claudeRead;
@@ -111,8 +120,8 @@ function ringClaude(waiting) {
 
 /**
  * Puts each new form's hidden answers in front of Claude, and
- * takes them away again once they are scored or the form is set aside.
- * Returns the codes still waiting for a score.
+ * takes them away again once they are scored and summed up, or the form is set aside.
+ * Returns the codes still waiting for a score or a sentence.
  */
 function sendToClaude() {
   return locked(function () {
@@ -120,6 +129,7 @@ function sendToClaude() {
     if (!tab) return waiting;
     if (!tab.getLastRow()) put(tab, 1, 1, CLAUDE_HEAD);
     var saved = tab.getDataRange().getValues(), next = saved.length + 1;
+    if (!saved[0][13]) put(tab, 1, 14, [CLAUDE_SUMMARY]);
     saved.forEach(function (r, i) { if (i) at[r[0]] = i; });
     rows(book, "Blind").forEach(function (r) { codes[r[1]] = r[0]; });
     var team = {}, places = readPlaces(book);
@@ -134,10 +144,11 @@ function sendToClaude() {
         do { code = "F" + Math.random().toString(36).slice(2, 8).toUpperCase(); } while (code.length < 7 || at[code]);
         write(book, "Blind", 0, [code, a.ref]);
       }
-      var row = at[code] ? saved[at[code]] : null, done = row && claudeScore(row);
+      var row = at[code] ? saved[at[code]] : null, scored = row && claudeScore(row), summed = row && claudeSummary(row), done = scored && summed;
       if (!row && away) return;
-      // Something was filled in that can't be read as a score: clear it so it is scored again.
-      if (row && !done && row.slice(7, 13).join("").trim()) put(tab, at[code] + 1, 8, ["", "", "", "", "", ""]);
+      // Something was filled in that can't be used: clear it so it is done again.
+      if (row && !scored && row.slice(7, 13).join("").trim()) put(tab, at[code] + 1, 8, ["", "", "", "", "", ""]);
+      if (row && !summed && String(row[13]).trim()) put(tab, at[code] + 1, 14, [""]);
       var answers = CLAUDE_ANSWERS.map(function (key) { return done || away ? "" : text(hidden(a[key], a), 6000); });
       var missing = a.older ? "needs, made, problem" : "";
       if (!done && !away) waiting.push(code);

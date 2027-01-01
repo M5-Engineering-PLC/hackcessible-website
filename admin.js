@@ -58,6 +58,7 @@
   let loadedAt = 0;
   let queue = Promise.resolve();
   const editing = new Set();
+  const turned = new Set();
   const pending = new Map();
 
   /* ---------- Small helpers ---------- */
@@ -209,8 +210,6 @@
   function scoreView() {
     const live = data.applicants.filter((a) => !a.aside);
     const todo = waiting(), open = live.filter((a) => a.open), sent = live.filter((a) => a.mine && !a.open), aside = data.applicants.filter((a) => a.aside);
-    const line = (a, end) => h("li", {}, h("a", { class: "line", href: "#" + a.ref },
-      h("span", {}, h("strong", {}, title(a)), h("small", {}, [a.course, a.year].filter(Boolean).join(" · "))), h("span", { class: "end" }, end)));
     return [
       head("Applications"), alertBox(), tabs("score"),
       h("section", { class: "next" },
@@ -220,15 +219,54 @@
         todo.length > 0 && h("a", { class: "btn main", href: "#" + todo[0].ref }, "Score the next one")),
       todo.length > 0 && h("section", { class: "group" }, h("h2", {}, "Waiting for you"),
         h("p", { class: "soft" }, "Name, gender and university stay hidden until two of you have scored a form."),
-        h("ul", { class: "list" }, todo.map((a) => line(a, store.get(a.ref) ? "Draft on this device" : a.count ? "1 of 2 in" : "")))),
-      sent.length > 0 && h("section", { class: "group" }, h("h2", {}, "Waiting for a second reviewer"), h("ul", { class: "list" }, sent.map((a) => line(a, "Yours is in")))),
+        h("ul", { class: "cards" }, todo.map((a) => card(a, store.get(a.ref) ? "Draft on this device" : a.count ? "1 of 2 in" : "", "Score this form")))),
+      sent.length > 0 && h("section", { class: "group" }, h("h2", {}, "Waiting for a second reviewer"), h("ul", { class: "cards" }, sent.map((a) => card(a, "Yours is in", "See or change my scores")))),
       open.length > 0 && h("details", { class: "group" }, h("summary", {}, h("h2", {}, "Open · " + open.length)),
         h("p", { class: "soft" }, "Both scores are in, so everyone can see who they are. The Ranking tab has them in order."),
-        h("ul", { class: "list" }, open.map((a) => line(a, a.mine ? "You scored" : "")))),
+        h("ul", { class: "cards" }, open.map((a) => card(a, a.mine ? "You scored" : "", "Open their page")))),
       aside.length > 0 && h("section", { class: "group" }, h("h2", {}, "Set aside"), h("ul", { class: "list" }, aside.map((a) =>
         h("li", {}, h("div", { class: "line" }, h("span", {}, h("strong", {}, title(a)), h("small", {}, a.aside)),
           a.aside !== "Your own form" && h("button", { class: "plain", type: "button", "aria-label": "Bring back " + title(a), onclick: () => bringBack(a) }, "Bring back"))))))
     ];
+  }
+
+  /* One applicant as a card: a sentence on the front, every answer on the back. */
+  function card(a, state, next) {
+    const el = h("li", { class: "card" });
+    const key = "card-" + a.ref, id = "c-" + a.ref;
+    const about = [a.course, a.year].filter(Boolean).join(" · ");
+    let busy = false;
+    const front = () => h("div", { class: "face front" },
+      h("div", { class: "card-top" }, h("h3", { id }, title(a)), state && h("span", { class: "tag" }, state)),
+      about && h("small", {}, about),
+      h("p", { class: a.summary ? "gist" : "gist soft" }, a.summary || "No summary yet. Turn the card to read their answers."),
+      h("button", { class: "turn", type: "button", "data-key": key, "aria-expanded": "false", "aria-describedby": id, onclick: turn }, "See details"));
+    const back = () => h("div", { class: "face back" },
+      h("div", { class: "card-top" }, h("h3", { id }, title(a)),
+        h("button", { class: "turn", type: "button", "data-key": key, "aria-expanded": "true", "aria-describedby": id, onclick: turn }, "Turn back")),
+      h("div", { class: "card-text", tabindex: "0", role: "region", "aria-label": "Answers from " + title(a) },
+        ["built", "needs", "experience", "problem", "why"].map((k) => answerBlock(a, k, CRITERIA.flatMap((c) => c.read).find(([x]) => x === k)[1])),
+        a.skills && h("div", { class: "answer" }, h("h4", {}, "Skills they ticked"), h("p", {}, a.skills))),
+      h("a", { class: "btn small", href: "#" + a.ref }, next));
+    const show = () => { const on = turned.has(a.ref); el.classList.toggle("turned", on); el.replaceChildren(on ? back() : front()); };
+    async function turn() {
+      if (busy) return;
+      busy = true;
+      if (!turned.delete(a.ref)) turned.add(a.ref);
+      const still = window.hkAccessibility.reduceMotion();
+      const spin = (from, to, duration, easing) => still || !el.animate ? null : el.animate(
+        [from, to].map((deg) => ({ transform: "perspective(1400px) rotateY(" + deg + "deg)" })), { duration, easing }).finished.catch(() => {});
+      const way = turned.has(a.ref) ? 1 : -1;
+      await spin(0, 90 * way, 150, "ease-in");
+      show();
+      el.querySelector(".turn").focus({ preventScroll: true });
+      el.scrollIntoView({ block: "nearest", behavior: still ? "instant" : "smooth" });
+      await spin(-90 * way, 0, 220, "ease-out");
+      busy = false;
+    }
+    el.addEventListener("keydown", (e) => { if (e.key === "Escape" && turned.has(a.ref)) turn(); });
+    show();
+    return el;
   }
 
   function answerBlock(a, key, label) {
@@ -571,7 +609,7 @@
     }
   }
 
-  addEventListener("hashchange", () => { notice = ""; render(true); });
+  addEventListener("hashchange", () => { notice = ""; turned.clear(); render(true); });
   document.addEventListener("visibilitychange", () => {
     // Someone may have scored while this tab was away. Never redraw under a half-filled form.
     if (document.visibilityState === "visible" && data && Date.now() - loadedAt > 60000 && !root.querySelector("form")) load();
