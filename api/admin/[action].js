@@ -25,6 +25,10 @@ const chosen = people.slice(0, 26).filter((_, i) => ![1, 6, 15, 24].includes(i))
 desk.post({ action: "place", session: tokens.Eshe, changes: chosen });
 
 /* Made-up blind scores, the way the scheduled task would write them. */
+const sums = [["pump", "Repaired a leaking pump on a family farm, cutting a second seal from an old tube after the first one failed."],
+  ["reading club", "Started a Saturday reading club for six children and moved its time when two stopped coming."],
+  ["ideas for apps", "Says they have ideas for apps, and doesn't describe anything they have made yet."],
+  ["soil sensor", "Built a soil sensor and sealed its board with nail varnish after candle wax cracked."]];
 const reasons = ["Starts by watching how the person already copes, and says what went wrong with the pump. Little on what they would give the programme.",
   "Names a real problem but nobody in particular. Would design from a questionnaire rather than time with the person.",
   "Close to a real situation and ready to drop the first idea. The thing they made is described in one line."];
@@ -34,6 +38,7 @@ desk.claude.cells.slice(1).forEach((r, i) => {
   const n = (k) => String(Math.max(1, Math.min(5, 3.5 + ((i * 5 + k * 3) % 7 - 3) / 2)));
   const old = r[6] !== "";
   [old ? "" : n(0), old ? "" : n(1), old ? "" : n(2), n(3), old ? "A clear reason to join. The form they used didn't ask the other three questions." : reasons[i % 3], "2026-12-28"].forEach((v, k) => { r[7 + k] = v; });
+  r[13] = old ? "Their form didn't ask what they've made. They write about a brother's hearing aid and wanting to learn to ask people what they need." : sums.find(([k]) => r[3].includes(k))[1];
 });
 
 module.exports = async function handler(req, res) {
