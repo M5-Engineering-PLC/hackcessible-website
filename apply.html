@@ -4,7 +4,7 @@
 <link rel="preload" href="/fonts/bricolage-800-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/site.js?v=20261228a" as="script"><script src="/theme.js?v=20261228a"></script><link rel="icon" type="image/svg+xml" href="favicon.svg?v=20260803b"><link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=20261228a">
-  <link rel="stylesheet" href="apply.css?v=20261217d">
+  <link rel="stylesheet" href="apply.css?v=20270101a">
   <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"EducationEvent","name":"Hackcessible Kenya Cohort 2027","description":"Ten weeks of co-designing assistive technology with co-designers with disability, for students from any discipline.","startDate":"2027-01-25","endDate":"2027-04-02","eventAttendanceMode":"https://schema.org/MixedEventAttendanceMode","eventStatus":"https://schema.org/EventScheduled","location":{"@type":"Place","name":"Centre for Innovation in Medical Education, Aga Khan University","address":{"@type":"PostalAddress","addressLocality":"Nairobi","addressCountry":"KE"}},"organizer":{"@type":"Organization","name":"Hackcessible Kenya","url":"https://www.hackcessible.co.ke/"},"url":"https://www.hackcessible.co.ke/apply","image":"https://www.hackcessible.co.ke/images/site/og.jpg"}</script>
 </head>
 <body id="top"><div id="site-nav">
@@ -44,7 +44,7 @@
         <div><dt>In-person days</dt><dd>3</dd></div>
       </dl>
     </section>
-  <p class="apply-note">About 20 minutes. No account needed.</p>
+  <p class="apply-note">About 20 minutes. No account needed. You need a link to a short video.</p>
   </div>
     <div class="apply-progress">
       <p id="applyStep" aria-live="polite">Step 1 of 6</p>
@@ -63,6 +63,7 @@
 
     <section class="apply-stage" data-stage>
       <h2 tabindex="-1" aria-describedby="applyStep">About you</h2>
+      <p class="hint">Have a link to a short video ready. Step 3 asks for it, and you need one to apply.</p>
       <div class="field short"><label for="ap-first">First name <span aria-hidden="true">*</span></label><input id="ap-first" data-missing="Enter your first name" name="first_name" required autocomplete="given-name" maxlength="118"></div>
       <div class="field short"><label for="ap-last">Last name <span aria-hidden="true">*</span></label><input id="ap-last" data-missing="Enter your last name" name="last_name" required autocomplete="family-name" maxlength="118"></div>
       <div class="field short"><label for="ap-email">Email <span aria-hidden="true">*</span></label><div class="email-field"><input id="ap-email" data-missing="Enter your email address" name="email" type="text" autocapitalize="none" spellcheck="false" required autocomplete="email" maxlength="200" inputmode="email" aria-autocomplete="inline"><span id="emailHint" aria-hidden="true"></span></div>
@@ -112,10 +113,23 @@
       <h2 tabindex="-1" aria-describedby="applyStep">Why Hackcessible</h2>
       <div class="field"><label for="ap-motivation">Why do you want to join Cohort 2027? <span aria-hidden="true">*</span></label><p class="hint" id="ap-motivation-hint">Write a few sentences, between 40 and 1,500 characters.</p><textarea id="ap-motivation" data-missing="Tell us why you want to join Cohort 2027" name="motivation" data-review="Why you want to join" rows="5" required minlength="40" maxlength="1500" aria-describedby="ap-motivation-hint ap-motivation-count"></textarea><p class="count" id="ap-motivation-count"></p></div>
       <div class="field"><label for="ap-experience">Any experience with disability, accessibility or co-design? (optional)</label><p class="hint" id="ap-experience-hint">Personal, family, volunteering or study. Share only what you are comfortable with.</p><textarea id="ap-experience" name="experience" data-private autocomplete="off" data-review="Disability, accessibility or co-design experience" rows="4" maxlength="1000" aria-describedby="ap-experience-hint"></textarea></div>
-      <fieldset class="field links" aria-describedby="ap-links-hint ap-video-hint"><legend>Links to your work <span aria-hidden="true">*</span></legend><p class="hint" id="ap-links-hint">Add at least one link, up to three. A portfolio, project, GitHub, LinkedIn, or a short video about you on YouTube or Google Drive all count. Make sure reviewers can open your links.</p><p class="hint" id="ap-video-hint">If you send a 1-minute video, tell us about a time you did something, big or small, to help someone or solve a problem. It doesn't have to involve disability, tech or university. A high school project, something you fixed at home, a holiday job, or church, community or charity work all count. We care more about what you noticed, what you did and what you learned than how impressive it sounds.</p>
-        <label class="sr-only" for="ap-link-1">Link 1</label><input id="ap-link-1" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300">
-        <label class="sr-only" for="ap-link-2">Link 2</label><input id="ap-link-2" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300">
-        <label class="sr-only" for="ap-link-3">Link 3</label><input id="ap-link-3" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300">
+      <fieldset class="links"><legend>Video and other links</legend>
+        <div class="field">
+          <label for="ap-link-1">Video link <span aria-hidden="true">*</span></label>
+          <p class="hint" id="ap-video-hint"><strong>You need a video link to apply.</strong> A 1-minute video filmed on your phone is enough. Tell us about a time you did something, big or small, to help someone or solve a problem.</p>
+          <p class="hint" id="ap-video-ideas">It doesn't have to involve disability, tech or university. A high school project, something you fixed at home, a holiday job, or church, community or charity work all count. We care more about what you noticed, what you did and what you learned than how impressive it sounds.</p>
+          <p class="hint" id="ap-video-share">Put the video on YouTube, Google Drive, TikTok or Instagram and paste its link here. Make sure anyone with the link can watch it. In Google Drive, share the video file, not its folder, and choose “Anyone with the link”.</p>
+          <input id="ap-link-1" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300" aria-required="true" aria-describedby="ap-video-hint ap-video-ideas ap-video-share">
+        </div>
+        <div class="field">
+          <label for="ap-link-2">Another link (optional)</label>
+          <p class="hint" id="ap-links-hint">GitHub, LinkedIn, a portfolio or a project.</p>
+          <input id="ap-link-2" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300" aria-describedby="ap-links-hint">
+        </div>
+        <div class="field">
+          <label for="ap-link-3">One more link (optional)</label>
+          <input id="ap-link-3" name="links" type="url" inputmode="url" placeholder="https://" maxlength="300">
+        </div>
       </fieldset>
     </section>
 
@@ -182,5 +196,6 @@
   </div>
 </section>
 </div>
-<script defer src="apply-form.js?v=20261216b"></script>
+<script defer src="video-link.js?v=20270101a"></script>
+<script defer src="apply-form.js?v=20270101a"></script>
 </main><div id="site-footer"></div><script defer src="site.js?v=20261228a"></script><script defer src="enhancements.js?v=20261215i"></script></body></html>

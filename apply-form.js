@@ -42,11 +42,16 @@
   const motivation = form.elements.motivation;
   const count = document.getElementById("ap-motivation-count");
   const draftKey = "hk-apply-2027-draft";
-  /* Version 3 added the "How you think" step. Older drafts keep their answers
-     and get a one-time note about the new questions. */
-  const draftVersion = 3;
+  /* Version 3 added the "How you think" step, version 4 the video link. Older
+     drafts keep their answers and get a note about what is new. */
+  const questionsVersion = 3;
+  const draftVersion = 4;
   const updatedKey = "hk-apply-2027-questions-updated-seen";
   const newQuestionsStage = 3;
+  const links = [...form.elements.links];
+  const linksStage = stages.findIndex((stage) => stage.contains(links[0]));
+  /* The server repeats this check, so a page without the file can still submit. */
+  const videoProblem = () => window.hkVideoLink ? window.hkVideoLink.videoProblem(links.map((field) => field.value)) : "";
   const fields = stages.slice(0, reviewIndex).map((stage) => {
     const names = new Set([...stage.querySelectorAll("[name]")].map((field) => field.name));
     return [...names].map((name) => [...form.elements].filter((field) => field.name === name));
@@ -242,14 +247,31 @@
     const saved = session?.answers ? session : local;
     if (!saved) return;
     fillDraft(saved.answers || saved);
-    const outdated = saved.version !== draftVersion;
+    const outdated = !(saved.version >= questionsVersion);
     if (Number.isInteger(saved.step)) stageIndex = Math.max(0, Math.min(reviewIndex, saved.step));
     if (outdated) {
       stageIndex = Math.min(stageIndex, newQuestionsStage);
       announceNewQuestions();
     }
+    if (!(saved.version >= draftVersion)) moveVideoFirst();
+    if (stageIndex > linksStage && videoProblem()) {
+      stageIndex = linksStage;
+      updatedNotice.textContent = "Every application now needs a video link. Your earlier answers are still here. Add the link below to carry on.";
+      updatedNotice.hidden = false;
+    }
     draftStatus.textContent = local ? "Saved on this device" : "Saved in this tab";
     form.elements.consent.checked = false;
+  }
+
+  /* Drafts from before the video link had three plain boxes. Put the video in the
+     video box, or leave that box free and keep the other links under it. */
+  function moveVideoFirst() {
+    if (!window.hkVideoLink) return;
+    const given = links.map((field) => field.value).filter((link) => link.trim());
+    const video = given.findIndex(window.hkVideoLink.isVideoLink);
+    if (video > 0) given.unshift(...given.splice(video, 1));
+    if (video < 0 && given.length < links.length) given.unshift("");
+    links.forEach((field, index) => { field.value = given[index] || ""; });
   }
 
   function announceNewQuestions() {
@@ -375,14 +397,11 @@
     }
     const errors = [];
     for (const group of fields[index]) {
-      if (group[0].name === "links" && !group.some(field => field.value.trim())) {
-        errors.push({ field: group[0], targets: group, message: "Add at least one link to your work." });
-        continue;
-      }
       for (const field of group) {
         if (field.type === "checkbox" || (field.type === "radio" && field !== group[0])) continue;
         const message = validationMessage(field);
-        if (message) errors.push({ field, targets: field.type === "radio" ? group : [field], message });
+        const problem = message || (field === links[0] ? videoProblem() : "");
+        if (problem) errors.push({ field, targets: field.type === "radio" ? group : [field], message: problem });
       }
     }
     return errors;
@@ -403,7 +422,7 @@
       }
     }
     required.hidden = true;
-    errorSummary.textContent = errors.length === 1 ? "Check the highlighted answer." : "Check the " + errors.length + " highlighted answers.";
+    errorSummary.textContent = errors.length === 1 ? "Check the highlighted answer. " + errors[0].message : "Check the " + errors.length + " highlighted answers.";
     errorSummary.hidden = false;
     errorSummary.focus({ preventScroll: true });
     form.scrollIntoView({ block: "start", behavior: "instant" });
@@ -431,7 +450,7 @@
         let value = fieldValue(group);
         if (first === phone && value) value = "+254 " + phone.value;
         if (first.name === "skills") label = "Skills";
-        if (first.name === "links") label = "Links to your work";
+        if (first.name === "links") label = "Video and other links";
         if (Array.isArray(value)) value = value.filter((answer) => answer.trim()).join(first.name === "links" ? "\n" : ", ");
         if (first.type === "radio") {
           value = group.find((field) => field.checked)?.labels[0].textContent.trim() || "";
@@ -472,6 +491,7 @@
     if (errors.length) return showErrors(errors);
     const index = editing ? reviewIndex : stageIndex + 1;
     editing = false;
+    if (stageIndex === linksStage) updatedNotice.hidden = true;
     showStage(index);
     dirty = true;
     flushDraft();

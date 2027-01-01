@@ -9,6 +9,7 @@
    Without them the endpoint answers 503 and the browser keeps the draft. */
 
 const crypto = require("crypto");
+const { tidy, videoProblem } = require("../video-link.js");
 
 const LIMITS = {
   full_name: [2, 120, true], email: [5, 200, true], phone: [7, 30, true],
@@ -49,8 +50,9 @@ function validate(body) {
   row.skills = [...new Set(skills)];
   if (!row.skills.includes("Other")) row.other_skill = null;
   if (row.heard_from !== "Friend") row.referred_by = null;
-  const links = Array.isArray(body.links) ? body.links.map(clean).filter(Boolean) : [];
-  if (!links.length) errors.push("Add at least one link to your work.");
+  const links = Array.isArray(body.links) ? body.links.map(clean).filter(Boolean).map(tidy) : [];
+  const noVideo = videoProblem(links);
+  if (noVideo) errors.push(noVideo);
   if (links.length > 3) errors.push("add at most 3 links");
   for (const l of links) {
     let u = null;

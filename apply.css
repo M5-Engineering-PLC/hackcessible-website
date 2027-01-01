@@ -414,3 +414,6 @@
 .apply-facts .date-end { color: #ce2028; }
 [data-theme=dark] .apply-facts .date-start { color: #4cc47a; }
 [data-theme=dark] .apply-facts .date-end { color: #ff6b6f; }
+
+/* The video link and the optional links read as separate answers. */
+.apply-stage .links { gap: 1.25rem; }
