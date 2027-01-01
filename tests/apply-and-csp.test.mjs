@@ -41,7 +41,7 @@ test("navigation prefetches only public pages and briefly caches their documents
 test("apply endpoint validates and normalises applications", () => {
   const { validate } = require("../api/apply.js");
   const good = { full_name: "Wanjiru K", gender: "Female", email: "w@example.com", phone: "+254 712 345 678", institution: "KU", programme: "Law",
-    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"], links: ["https://example.com/portfolio"],
+    year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", skills: ["Software or coding", "Hacking"], links: ["https://example.com/portfolio", "https://youtu.be/dQw4w9WgXcQ"],
     persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build." };
   for (const gender of ["Male", "Female"]) {
     const result = validate({ ...good, gender });
@@ -69,9 +69,9 @@ test("apply endpoint validates and normalises applications", () => {
   assert.ok(validate({ ...good, year_of_study: "DROP TABLE" }).errors.length > 0);
   assert.ok(validate({ ...good, motivation: "short" }).errors.length > 0);
   for (const links of [undefined, [], ["", " "]]) {
-    assert.ok(validate({ ...good, links }).errors.includes("Add at least one link to your work."));
+    assert.ok(validate({ ...good, links }).errors.includes("Add a link to your video. You need one to apply."));
   }
-  assert.deepEqual(validate({ ...good, links: ["", "https://youtu.be/x", " "] }).row.links, ["https://youtu.be/x"]);
+  assert.deepEqual(validate({ ...good, links: ["", "https://youtu.be/dQw4w9WgXcQ", " "] }).row.links, ["https://youtu.be/dQw4w9WgXcQ"]);
   assert.ok(validate({ ...good, links: ["javascript:alert(1)"] }).errors.length > 0);
   assert.ok(validate({ ...good, links: ["https://a.b", "https://a.b", "https://a.b", "https://a.b"] }).errors.length > 0);
 });
@@ -102,7 +102,7 @@ test("apply succeeds only when storage acknowledges that application", async (t)
     body: {
       full_name: "Test Applicant", gender: "Female", email: "test@example.com", phone: "+254 700 000 000",
       institution: "Test College", programme: "Design", year_of_study: "2nd year",
-      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com/work"],
+      motivation: "I want to learn how to prototype with co-designers.", availability: "yes", heard_from: "Other", consent: "yes", links: ["https://youtu.be/dQw4w9WgXcQ"],
       persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build."
     }
   };
@@ -166,7 +166,7 @@ test("only new, stored applications send the team copy, never to the applicant, 
     full_name: "Test Applicant", gender: "Female", email: "test@example.com", phone: "+254 700 000 000",
     institution: "Test College", programme: "Design", year_of_study: "2nd year",
     motivation: "I want to learn how to prototype with <co-designers> & students.", availability: "yes", consent: "yes",
-    skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo", links: ["https://example.com/work"],
+    skills: ["Other"], other_skill: "Sewing", heard_from: "Friend", referred_by: "Jo", links: ["https://youtu.be/dQw4w9WgXcQ"],
     persistent_problem: "Wheelchair users cannot board most matatus, so I would push for ramps.", something_built: "I built a soil sensor that kept shorting out until I sealed the board.", user_needs: "I would spend a day with them and watch before asking what to build."
   };
   const request = { method: "POST", headers: { "content-type": "application/json" }, body };
@@ -251,16 +251,113 @@ test("the sheet probe writes nothing and a PDF failure cannot undo a saved appli
   assert.equal(rows.length, 1);
 });
 
-test("work links: the form requires one URL, not a specific slot or platform", () => {
+const { isVideoLink, videoProblem, tidy } = require("../video-link.js");
+const videos = [
+  "https://youtu.be/dQw4w9WgXcQ?si=ncEjzwoIqfDXdDcL", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://m.youtube.com/watch?app=desktop&v=dQw4w9WgXcQ",
+  "https://youtube.com/shorts/dQw4w9WgXcQ?feature=share", "https://www.youtube.com/live/dQw4w9WgXcQ", "https://vimeo.com/76979871", "https://vimeo.com/76979871/ab12cd34ef",
+  "https://www.tiktok.com/@someone/video/7301234567890123456?is_from_webapp=1", "https://vm.tiktok.com/ZMabcdef1/", "https://vt.tiktok.com/ZSabcdef1/",
+  "https://www.instagram.com/reel/DRPU2WdDPwB/?igsh=abc", "https://www.instagram.com/p/DRPU2WdDPwB/", "https://www.instagram.com/someone/reel/DRPU2WdDPwB/",
+  "https://www.facebook.com/share/v/1AbCdEfGhI/", "https://fb.watch/abcDEF123/", "https://www.facebook.com/watch/?v=1234567890", "https://www.facebook.com/reel/1234567890",
+  "https://x.com/someone/status/1234567890/video/1",
+  "https://drive.google.com/file/d/1XM5Ul2y0DtcWEDohB3Z7awGybC9s9BvE/view?usp=sharing", "https://drive.google.com/file/d/1XM5Ul2y0DtcWEDohB3Z7awGybC9s9BvE/view?usp=drivesdk",
+  "https://https://drive.google.com/file/d/1XM5Ul2y0DtcWEDohB3Z7awGybC9s9BvE/view", "https://drive.google.com/open?id=1XM5Ul2y0DtcWEDohB3Z7awGybC9s9BvE&usp=drive_fs",
+  "https://docs.google.com/videos/d/1XM5Ul2y0DtcWEDohB3Z7awGybC9s9BvE/edit", "https://photos.app.goo.gl/AbCdEf123456",
+  "https://www.dropbox.com/scl/fi/abc123/My%20video.mp4?rlkey=x&dl=0", "https://1drv.ms/v/s!Abc123", "https://studentaku-my.sharepoint.com/:v:/g/personal/someone/Eabc123",
+  "https://share.icloud.com/photos/0abcDEF", "https://www.loom.com/share/0123456789abcdef", "https://example.com/files/intro.MOV", "https://github.com/someone/repo/blob/main/demo.mp4"
+];
+const notVideos = [
+  "https://github.com/someone/repo", "https://github.com/someone", "https://www.linkedin.com/in/someone", "https://www.linkedin.com/posts/someone_activity-7301234567890123456-abcd",
+  "https://example.com/portfolio", "https://someone.vercel.app/#contact", "https://docs.google.com/document/d/1xGxqYLnkaZ6_WBnjGb5J55CTvPxu7HrWUJbwRK2l1GI/edit",
+  "https://drive.google.com/drive/folders/1TNe6_RbraKKYKSTbu7C7KQnHZs7eiRj0?usp=drive_link", "https://drive.google.com/drive/u/0/folders/1IMBF1RXJT_k7-RGiN7FEVmVdxUT9zuRv",
+  "https://studentaku-my.sharepoint.com/:f:/g/personal/someone/cgpGSdCFZFAhQZpM1", "https://1drv.ms/f/s!Abc123", "https://www.dropbox.com/scl/fo/abc123/h?rlkey=x", "https://www.dropbox.com/scl/fi/abc123/CV.pdf?rlkey=x",
+  "https://www.youtube.com/@someone", "https://www.youtube.com/channel/UCabcdefghijk", "https://youtube.com", "https://youtu.be/", "https://www.youtube.com/watch", "https://studio.youtube.com/video/dQw4w9WgXcQ/edit",
+  "https://www.instagram.com/someone/", "https://www.instagram.com/someone/reels/", "https://www.tiktok.com/@someone", "https://www.facebook.com/someone", "https://x.com/someone/status/1234567890",
+  "https://youtu.be.example.com/dQw4w9WgXcQ", "https://notyoutube.com/watch?v=dQw4w9WgXcQ", "https://example.com/?next=https://youtu.be/dQw4w9WgXcQ", "javascript:alert('a.mp4')", "youtu.be/dQw4w9WgXcQ", "video", ""
+];
+
+test("a video link is a link to one video, not a folder, profile, channel, document or code", () => {
+  for (const link of videos) assert.equal(isVideoLink(link), true, link);
+  for (const link of notVideos) assert.equal(isVideoLink(link), false, link);
+  assert.equal(tidy(" https://https://youtu.be/x "), "https://youtu.be/x");
+});
+
+test("nobody can send an application without a video link, whatever other links they add", async (t) => {
+  const handler = require("../api/apply.js");
+  const before = process.env;
+  process.env = { APPLY_WEBHOOK_URL: "https://example.org/exec", APPLY_WEBHOOK_SECRET: "test" };
+  t.after(() => { process.env = before; });
+  let sent = null;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    sent = JSON.parse(options.body).application;
+    return Response.json({ ok: true, reference: sent.reference });
+  });
+  const send = async (links) => {
+    sent = null;
+    const response = { setHeader() {}, status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
+    await handler({ method: "POST", headers: { "content-type": "application/json" }, body: {
+      full_name: "Test Applicant", gender: "Female", email: "t@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
+      year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes", links, ...newAnswers } }, response);
+    return response;
+  };
+  const github = "https://github.com/someone/repo", linkedin = "https://www.linkedin.com/in/someone", video = "https://youtu.be/dQw4w9WgXcQ";
+  for (const links of [undefined, [], ["", ""], [github], [github, linkedin], [github, linkedin, "https://drive.google.com/drive/folders/1TNe6_RbraKKYKSTbu7C7KQnHZs7eiRj0"]]) {
+    const response = await send(links);
+    assert.equal(response.code, 400, String(links));
+    assert.equal(response.body.errors.length, 1);
+    assert.match(response.body.errors[0], /You need one to apply|you need one to apply/);
+    assert.equal(sent, null);
+  }
+  for (const links of [[video], [github, video], [video, github, linkedin]]) {
+    assert.equal((await send(links)).code, 201, String(links));
+    assert.deepEqual(sent.links, links);
+  }
+  await send(["https://" + video]);
+  assert.deepEqual(sent.links, [video]);
+});
+
+test("the form asks for the video link up front and stops at its step without one", () => {
   const html = readFileSync(new URL("../apply.html", import.meta.url), "utf8");
-  assert.match(html, /<legend>Links to your work <span aria-hidden="true">\*<\/span><\/legend>/);
-  assert.match(html, /Add at least one link, up to three/);
+  assert.match(html, /<label for="ap-link-1">Video link <span aria-hidden="true">\*<\/span><\/label>/);
+  assert.match(html, /You need a video link to apply\./);
+  assert.match(html, /Have a link to a short video ready\. Step 3 asks for it/);
+  assert.equal((html.match(/name="links"/g) || []).length, 3);
+  assert.ok(html.indexOf("video-link.js") < html.indexOf("apply-form.js"));
   const js = readFileSync(new URL("../apply-form.js", import.meta.url), "utf8");
   const fn = js.match(/function errorsFor\(index\) \{[\s\S]*?\n  \}\n/)[0];
-  const validate = new Function("fields", "reviewIndex", "validationMessage", fn + "return errorsFor(0);");
-  const link = value => ({ name: "links", type: "url", value });
-  assert.equal(validate([[[link(" "), link(""), link("")]]], 4, () => "").length, 1);
-  assert.equal(validate([[[link(""), link("https://example.com/work"), link("")]]], 4, () => "").length, 0);
+  const check = (...values) => {
+    const links = values.map(value => ({ name: "links", type: "url", value }));
+    return new Function("fields", "reviewIndex", "validationMessage", "links", "videoProblem", fn + "return errorsFor(0);")(
+      [[links]], 4, () => "", links, () => videoProblem(values));
+  };
+  assert.match(check("", "", "")[0].message, /Add a link to your video/);
+  const [error, ...rest] = check("", "https://github.com/someone", "");
+  assert.equal(rest.length, 0);
+  assert.equal(error.targets.length, 1);
+  assert.match(error.message, /None of your links opens a video/);
+  assert.equal(check("https://youtu.be/dQw4w9WgXcQ", "", "").length, 0);
+  assert.equal(check("https://github.com/someone", "https://youtu.be/dQw4w9WgXcQ", "").length, 0);
+});
+
+test("late applicants are welcomed on the first and last step, with no promise of a place", () => {
+  const html = readFileSync(new URL("../apply.html", import.meta.url), "utf8");
+  assert.match(html, /<p id="applyLate"[^>]*><strong>Missed our 1 January deadline\?<\/strong> You’re still welcome to apply\. We can’t guarantee a place, but we’ll be in touch\.<\/p>/);
+  assert.match(readFileSync(new URL("../apply-form.js", import.meta.url), "utf8"), /late\.hidden = index !== 0 && !reviewing;/);
+});
+
+test("links saved before the video box keep every link, with the video first or its box left free", () => {
+  const js = readFileSync(new URL("../apply-form.js", import.meta.url), "utf8");
+  const fn = js.match(/function moveVideoFirst\(\) \{[\s\S]*?\n  \}\n/)[0];
+  const move = (...values) => {
+    const links = values.map(value => ({ value }));
+    new Function("window", "links", fn + "moveVideoFirst();")({ hkVideoLink: { isVideoLink } }, links);
+    return links.map(link => link.value);
+  };
+  const a = "https://github.com/someone", b = "https://www.linkedin.com/in/someone", v = "https://youtu.be/dQw4w9WgXcQ";
+  assert.deepEqual(move(a, "", ""), ["", a, ""]);
+  assert.deepEqual(move(a, b, v), [v, a, b]);
+  assert.deepEqual(move(v, a, ""), [v, a, ""]);
+  assert.deepEqual(move(a, b, a), [a, b, a]);
+  assert.deepEqual(move("", "", ""), ["", "", ""]);
 });
 
 const newAnswers = {
@@ -284,7 +381,7 @@ test("the three new questions are required on the form and the server", () => {
   const { validate } = require("../api/apply.js");
   const good = { full_name: "Test Applicant", gender: "Female", email: "a@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
     year_of_study: "2nd year", motivation: "x".repeat(50), availability: "yes", heard_from: "Other", consent: "yes",
-    links: ["https://example.com"], skills: ["AI and agent orchestration", "Community and lived experience"], ...newAnswers };
+    links: ["https://youtu.be/dQw4w9WgXcQ"], skills: ["AI and agent orchestration", "Community and lived experience"], ...newAnswers };
   const ok = validate(good);
   assert.deepEqual(ok.errors, []);
   assert.deepEqual(ok.row.skills, ["AI and agent orchestration", "Community and lived experience"]);
@@ -325,7 +422,7 @@ test("the sheet gets the new answers in new end columns, and an older script sti
   const motivation = "I want to learn how to prototype with co-designers.";
   await handler({ method: "POST", headers: { "content-type": "application/json" }, body: {
     full_name: "Test Applicant", gender: "Female", email: "t@example.com", phone: "+254712345678", institution: "KU", programme: "Design",
-    year_of_study: "2nd year", motivation, availability: "yes", heard_from: "Other", consent: "yes", links: ["https://example.com"], ...newAnswers } }, response);
+    year_of_study: "2nd year", motivation, availability: "yes", heard_from: "Other", consent: "yes", links: ["https://youtu.be/dQw4w9WgXcQ"], ...newAnswers } }, response);
   assert.equal(sent.why, motivation);
   for (const value of Object.values(newAnswers)) assert.ok(sent.motivation.includes(value));
   assert.ok(sent.motivation.startsWith(motivation));
@@ -372,7 +469,8 @@ test("the sheet gets the new answers in new end columns, and an older script sti
 
 test("drafts saved before the new questions keep their answers and get a one-time note", () => {
   const js = readFileSync(new URL("../apply-form.js", import.meta.url), "utf8");
-  assert.match(js, /const draftVersion = 3;/);
+  assert.match(js, /const questionsVersion = 3;/);
+  assert.match(js, /const draftVersion = 4;/);
   assert.match(js, /version: draftVersion/);
   const fn = js.match(/function announceNewQuestions\(\) \{[\s\S]*?\n  \}\n/)[0];
   const store = new Map();

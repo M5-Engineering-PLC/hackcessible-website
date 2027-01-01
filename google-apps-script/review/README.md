@@ -16,8 +16,8 @@ Claude scores every form too, as a second opinion. Its score has its own list on
 
 1. `checkForNew` runs on a timer. For each new form it adds a row to a second private spreadsheet: a random code and the hidden answers. No name, gender, university, course, contacts or reference. Which code belongs to whom stays on the `Blind` tab.
 2. It then calls Claude's scheduled task once for that form. The call carries no information about anyone.
-3. The task reads the rows without a score, and fills in 1 to 5 for each part (halves allowed, blank when the form didn't ask) with a short reason. The page turns those into points out of each weight, so changing a weight changes the points.
-4. On the next check, the answers of scored rows are cleared.
+3. The task reads the rows without a score, and fills in 1 to 5 for each part (halves allowed, blank when the form didn't ask) with a short reason. In the `Summary` column it writes one plain sentence, under 220 characters, on what the person did. That sentence is the front of their card, so it never praises, scores or names anyone. The page turns those into points out of each weight, so changing a weight changes the points.
+4. On the next check, the answers of rows that have both a score and a sentence are cleared. Delete a sentence to have it written again. Until there is one, the card says so and still opens.
 
 To switch it on: add `Claude.gs` as a second script file and run `setupClaude`. Make an empty private spreadsheet that both this script's account and Claude's Google Sheets connector can open, and put its id on the `Settings` tab beside `claude_sheet_id`. Add a time-driven trigger for `checkForNew`, every 5 minutes. For the call, put the scheduled task's id beside `claude_task_id`, and its token in **Project Settings > Script properties** as `PING_TOKEN`. The token is a secret: it belongs nowhere else. Without it, everything still works on the task's own schedule.
 

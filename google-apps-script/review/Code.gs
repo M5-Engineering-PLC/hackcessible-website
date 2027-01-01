@@ -338,7 +338,9 @@ function view(a, me, all) {
     count: reviews.length, open: !why && reviews.length >= REVIEWERS_NEEDED, aside: why,
     mine: mine ? { scores: mine.scores, note: mine.note, at: mine.at, late: mine.late } : null
   };
-  if (!why && all.claude[a.ref]) out.claude = { scores: all.claude[a.ref].scores, reason: hidden(all.claude[a.ref].reason, a) };
+  var claude = !why && all.claude[a.ref];
+  if (claude && claude.score) out.claude = { scores: claude.score.scores, reason: hidden(claude.score.reason, a) };
+  if (claude && claude.summary) out.summary = hidden(claude.summary, a);
   if (why) return { ref: a.ref, aside: why, count: reviews.length, open: false, name: why === "Test entry" ? a.name : "", mine: null };
   var show = out.open ? function (t) { return t; } : function (t) { return hidden(t, a); };
   out.course = show(a.course);

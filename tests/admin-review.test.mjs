@@ -168,14 +168,30 @@ test("Claude gets hidden answers under a code, and its score never opens a form 
   assert.deepEqual([a.count, a.open, a.name], [0, false, undefined]);
   assert.equal(find(state, "HK27-000002").claude, undefined);
   assert.deepEqual(find(state, "HK27-000006").claude.scores, { listening: null, making: null, problem: null, motivation: 4 });
-  // Once scored the answers are taken away; a score that can't be read is cleared and asked for again.
+  // A score alone isn't enough: the answers stay until the card has its sentence too.
+  assert.equal(a.summary, undefined);
+  assert.equal(d.context.sendToClaude().length, 4);
+  assert.notEqual(sheet[row("HK27-000001")][5], "");
+  assert.equal(sheet[row("HK27-000001")][7], "3.5");
+  const sentence = (ref, words) => { sheet[row(ref)][13] = words; };
+  sentence("HK27-000001", "Zawadi built a ramp for a clinic.");
+  sentence("HK27-000002", "x".repeat(221));
+  sentence("HK27-000006", "Their form didn't ask what they've made.");
+  const summed = d.post({ action: "state", session: ben });
+  assert.equal(find(summed, "HK27-000001").summary, "[name] built a ramp for a clinic.");
+  assert.equal(find(summed, "HK27-000002").summary, undefined);
+  // Once scored and summed up the answers are taken away; anything that can't be used is cleared and asked for again.
   assert.equal(d.context.sendToClaude().length, 2);
+  assert.equal(sheet[row("HK27-000002")][13], "");
   assert.equal(sheet[row("HK27-000001")].slice(1, 6).join(""), "");
   assert.equal(sheet[row("HK27-000001")][11], "Zawadi asked first and listened.");
   assert.equal(sheet[row("HK27-000002")].slice(7).join(""), "");
   assert.notEqual(sheet[row("HK27-000002")][5], "");
+  // A sentence shows before there is a score, and not for a form that is set aside.
+  sentence("HK27-000002", "Learned to repair radios.");
+  assert.equal(find(d.post({ action: "state", session: ben }), "HK27-000002").summary, "Learned to repair radios.");
   // Setting a form aside takes its answers away and hides the score; bringing it back returns both.
-  d.post({ action: "aside", session: ben, ref: "HK27-000002", reason: "Withdrew" });
+  assert.equal(d.post({ action: "aside", session: ben, ref: "HK27-000002", reason: "Withdrew" }).applicants[0].summary, undefined);
   d.context.sendToClaude();
   assert.equal(sheet[row("HK27-000002")].slice(1, 6).join(""), "");
   d.post({ action: "aside", session: ben, ref: "HK27-000002", back: true });
@@ -183,10 +199,16 @@ test("Claude gets hidden answers under a code, and its score never opens a form 
   assert.notEqual(sheet[row("HK27-000002")][5], "");
   assert.equal(JSON.stringify(d.inbox.tabs[0].cells), before);
 
+  // A sheet from before the summaries still works, and gets the new column.
+  sheet[0].length = 13;
+  assert.equal(find(d.post({ action: "state", session: ben }), "HK27-000001").claude.scores.making, 4);
+  d.context.sendToClaude();
+  assert.equal(sheet[0][13], "Summary");
+
   // A changed or missing sheet stops Claude's part only.
   sheet[0][3] = "Something else";
   const still = d.post({ action: "state", session: ben });
-  assert.deepEqual([still.ok, find(still, "HK27-000001").claude], [true, undefined]);
+  assert.deepEqual([still.ok, find(still, "HK27-000001").claude, find(still, "HK27-000001").summary], [true, undefined, undefined]);
   assert.throws(() => d.context.sendToClaude(), /claude_sheet_changed/);
 });
 
