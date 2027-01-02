@@ -4,7 +4,7 @@ const address = "info@hackcessible.co.ke";
 const mailto = "mailto:" + address;
 window.hkContact = { address, mailto };
 
-var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts">Cohorts</a><a href="/people">People</a><a href="/contact">Contact</a><a href="/apply">Apply for 2027</a><a href="/accessibility">Accessibility</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div><div class="wrap foot-team"><a class="btn" href="/admin" rel="nofollow">Team admin</a></div></footer>';
+var foot=document.getElementById("site-footer");if(foot)foot.innerHTML='<footer class="foot-wrap"><div class="wrap foot"><div><h2>Hackcessible</h2><small>Student-led assistive technology exploration in Nairobi.</small></div><div><strong>Explore</strong><a href="/cohorts">Cohorts</a><a href="/people">People</a><a href="/contact">Contact</a><a href="/apply">Apply late for 2027</a><a href="/accessibility">Accessibility</a></div><div><strong>Contact</strong><a href="'+mailto+'">'+address+'</a><small>CIME · Aga Khan University<br>Nairobi, Kenya</small></div></div><div class="wrap foot-team"><a class="btn" href="/admin" rel="nofollow">Team admin</a></div></footer>';
 /* Footer social links. Each opens in a new tab, which screen readers are told about;
    icons are decorative so the visible name is the accessible name. */
 var socials=[

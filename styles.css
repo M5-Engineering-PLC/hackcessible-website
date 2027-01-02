@@ -551,6 +551,8 @@
 .launch-home .what-we-do h2 { margin-bottom: 1.25rem; font-size: clamp(2.2rem, 6vw, 5rem); }
 .launch-home .hero-shade { background: linear-gradient(to top, #10131ac9, transparent 60%); }
 .launch-home .hero-copy .apply-cta { border-radius: 999px; padding: .85rem 1.4rem; font-size: clamp(1rem, 1.6vw, 1.25rem); }
+.hero-late { max-width: 25rem; margin: 0 0 1.25rem; font-size: clamp(1rem, 1.3vw, 1.125rem); line-height: 1.45; }
+@media (min-width:761px) { .hero-late { width: fit-content; max-width: 42vw; padding: .5rem .9rem; border-radius: .65rem; background: #10131ab8; } } /* sits on the photo, so it carries its own backing */
 .launch-home .door { min-height: 0; }
 .launch-home .door span { opacity: 1; }
 .launch-home .door-people, .launch-home .door-people p, .launch-home .door-interest p { color: #10131a; }
@@ -620,8 +622,9 @@ body{font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6}
 .lead,.what-we-do .lead{font-size:var(--fs-lead);line-height:1.4;font-weight:500;max-width:46rem}
 .nav .nav-link{font-size:var(--fs-nav);font-weight:600;padding:0 14px}
 .btn,.cohort-pill{font-size:var(--fs-btn);font-weight:700}
-:root{--apply-bg:#2a48d1;--apply-bg-hover:#2440c0;--apply-bg-active:#1d36a6;--apply-fg:#fff;--apply-ring:#10131a}
-[data-theme=dark]{--apply-bg:#f7da54;--apply-bg-hover:#ffe476;--apply-bg-active:#e8c52e;--apply-fg:#10131a;--apply-ring:#f4f6fc}
+/* Warm red since the 1 January 2027 deadline: late applications are still open. Before it: #2a48d1 on light, #f7da54 on dark. */
+:root{--apply-bg:#bf412c;--apply-bg-hover:#a93722;--apply-bg-active:#96301e;--apply-fg:#fff;--apply-ring:#10131a}
+[data-theme=dark]{--apply-bg:#ff8a78;--apply-bg-hover:#ff9c8c;--apply-bg-active:#f0735f;--apply-fg:#10131a;--apply-ring:#f4f6fc}
 .apply-cta { letter-spacing: .01em; }
 .apply-cta:focus-visible { outline: 2px solid var(--apply-ring); outline-offset: 3px; }
 .nav .apply-cta { font-size: 1.0625rem; }
@@ -911,8 +914,8 @@ html { scroll-padding-bottom: 5rem; }
 .nav .nav-apply { position: relative; }
 .apply-cta { text-decoration: none; }
 @media (hover: hover) {
-  .apply-cta:not(.nav-apply):hover { background: linear-gradient(120deg, var(--apply-bg), #3656de); }
-  [data-theme=dark] .apply-cta:not(.nav-apply):hover { background: linear-gradient(120deg, #f7da54, #fff3a7); }
+  .apply-cta:not(.nav-apply):hover { background: linear-gradient(120deg, var(--apply-bg), var(--apply-bg-hover)); }
+  [data-theme=dark] .apply-cta:not(.nav-apply):hover { background: linear-gradient(120deg, var(--apply-bg), #ffb3a6); }
   .door-interest:hover { transform: none; filter: none; background: linear-gradient(130deg, #ffd65c, #f8a346); }
   [data-theme=dark] .door-interest:hover { background: linear-gradient(130deg, #ffe480, #ffb56d); }
 }

@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, root), 'utf8');
 
 test('home leads with the cohort photo and invitation, leaving figures on Apply', async () => {
   const home = await read('index.html');
-  assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*href="\/apply">Apply for Cohort 2027/);
+  assert.match(home, /class="home-hero"[\s\S]*?cohort-2026-1920\.webp[\s\S]*?<h1>Hackcessible<\/h1>.*still welcome to apply.*href="\/apply">Apply late for Cohort 2027/);
   assert.doesNotMatch(home, /cohort-invite/);
   assert.doesNotMatch(home, /Student places|In-person days/);
   const apply = await read('apply.html');
@@ -75,7 +75,7 @@ test('Contact offers sponsorship and sends students to Apply', async () => {
   assert.doesNotMatch(contact, /interestForm|contact-switch|student interest/i);
   assert.match(contact, /<h1>Sponsor a cohort<\/h1>/);
   assert.match(contact, /href="mailto:info@hackcessible\.co\.ke[^ "<>]*">Get in conversation/);
-  assert.match(contact, /href="\/apply">Students: apply now/);
+  assert.match(contact, /href="\/apply">Students: you can still apply/);
 });
 
 test('People carousel reveals roles on hover and shows the Sheffield crest', async () => {
